@@ -1,0 +1,19 @@
+{
+  "name": "ato-ippo",
+  "version": "1.0.0",
+  "description": "あと一歩 — ギリギリ回避ワンボタンアクションゲーム",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "build": "node scripts/bundle.mjs",
+    "dev": "python3 -m http.server 5173"
+  },
+  "keywords": [
+    "game",
+    "html5-canvas",
+    "one-button",
+    "action",
+    "web-audio"
+  ],
+  "license": "MIT"
+}

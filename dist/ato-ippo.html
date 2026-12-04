@@ -1,0 +1,6159 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>あと一歩 — ギリギリ回避ワンボタンアクション</title>
+  <meta name="description" content="操作はタップひとつ。限られた歩数とギリギリの判断で古代の苔路を駆け抜ける、ワンボタン・ギリギリ回避アクションゲーム『あと一歩』。" />
+  <style>
+/* ==========================================================================
+   「あと一歩」 — Japanese Modern Indie Editorial Stylesheet
+   Warm washi-cream typography, smoked-ink translucent surfaces, vermilion-clay
+   and lantern-gold accents. Zero visual clutter, responsive desktop & mobile.
+   ========================================================================== */
+
+:root {
+  --ink-deep: #141c1f;
+  --ink-surface: rgba(20, 28, 31, 0.84);
+  --ink-surface-strong: rgba(17, 24, 27, 0.92);
+  --ink-subtle: rgba(20, 28, 31, 0.48);
+  --washi: #faf5e8;
+  --washi-muted: rgba(250, 245, 232, 0.74);
+  --washi-dim: rgba(250, 245, 232, 0.46);
+  --vermilion: #e55b44;
+  --vermilion-hover: #f06d55;
+  --lantern-gold: #f5c451;
+  --moss-jade: #59a87a;
+  --hairline: rgba(250, 245, 232, 0.14);
+  --hairline-strong: rgba(250, 245, 232, 0.24);
+
+  --font-serif: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", Georgia, serif;
+  --font-sans: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", system-ui, -apple-system, sans-serif;
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --shadow-soft: 0 18px 48px rgba(8, 14, 16, 0.42);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ink-deep);
+  color: var(--washi);
+  font-family: var(--font-sans);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.game-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #1a262a;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+/* =========================== IN-GAME HUD =========================== */
+
+.hud {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 10px max(18px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+
+.hud-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hud-distance-row {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  text-shadow: 0 2px 10px rgba(10, 16, 18, 0.55);
+}
+
+.hud-distance {
+  font-size: clamp(26px, 4.4vw, 38px);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.hud-unit {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--washi-muted);
+  margin-right: 6px;
+}
+
+.hud-best-mini {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 232, 166, 0.9);
+  background: rgba(16, 24, 26, 0.44);
+  padding: 2px 8px;
+  border-radius: 999px;
+  backdrop-filter: blur(4px);
+}
+
+.hud-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hud-biome {
+  font-family: var(--font-serif);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--washi-muted);
+  text-shadow: 0 1px 6px rgba(10, 16, 18, 0.65);
+}
+
+.hud-mode-tag {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--washi);
+  background: rgba(20, 28, 31, 0.42);
+  padding: 1px 7px;
+  border-radius: 6px;
+}
+
+.hud-combo {
+  margin-top: 4px;
+  display: inline-flex;
+  flex-direction: column;
+  gap: 3px;
+  width: fit-content;
+  background: rgba(20, 28, 31, 0.62);
+  padding: 4px 10px 6px;
+  border-radius: 10px;
+  backdrop-filter: blur(6px);
+  animation: comboPop 0.22s ease-out;
+}
+
+.hud-combo-text {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lantern-gold);
+  letter-spacing: 0.06em;
+}
+
+.hud-combo-bar {
+  display: block;
+  width: 96px;
+  height: 3px;
+  background: rgba(250, 245, 232, 0.2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+#hud-combo-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--vermilion), var(--lantern-gold));
+  transform-origin: left;
+  transition: width 60ms linear;
+}
+
+/* Top-Center Step Pips */
+.hud-center {
+  display: flex;
+  justify-content: center;
+  padding-top: 4px;
+}
+
+.hud-pips {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(18, 26, 28, 0.46);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(250, 245, 232, 0.14);
+  transition: transform 0.12s ease;
+}
+
+.hud-pips.shake {
+  animation: pipShake 0.28s ease;
+}
+
+.pip-slot {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+}
+
+.pip-core {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgba(250, 245, 232, 0.18);
+  border: 1.5px solid rgba(250, 245, 232, 0.35);
+  transition: transform 0.2s cubic-bezier(0.22, 1.4, 0.36, 1), background 0.18s ease, box-shadow 0.2s ease;
+}
+
+.pip-slot.active .pip-core {
+  background: #fff8de;
+  border-color: var(--lantern-gold);
+  box-shadow: 0 0 12px rgba(245, 196, 81, 0.75);
+  transform: scale(1.12);
+}
+
+.pip-ring {
+  position: absolute;
+  inset: 0;
+  width: 22px;
+  height: 22px;
+  transform: rotate(-90deg);
+}
+
+.pip-ring circle {
+  fill: none;
+  stroke: var(--lantern-gold);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+/* Top-Right Score & Actions */
+.hud-right {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+}
+
+.hud-score-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-shadow: 0 2px 10px rgba(10, 16, 18, 0.55);
+}
+
+.hud-score-caption {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--washi-muted);
+}
+
+.hud-score {
+  font-size: clamp(19px, 3vw, 24px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+
+.hud-actions {
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(250, 245, 232, 0.18);
+  background: rgba(18, 26, 28, 0.44);
+  color: var(--washi);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: background 0.16s ease, transform 0.12s ease;
+}
+
+.icon-btn:hover {
+  background: rgba(18, 26, 28, 0.72);
+}
+
+.icon-btn:active {
+  transform: scale(0.94);
+}
+
+/* =========================== OVERLAYS =========================== */
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal-backdrop {
+  background: rgba(12, 18, 21, 0.48);
+  backdrop-filter: blur(7px);
+  animation: fadeIn 0.2s ease-out;
+}
+
+/* Title Screen — Floats serenely in upper-middle sky so live creature shines below! */
+.screen-title {
+  align-items: flex-start;
+  padding-top: clamp(32px, 9vh, 88px);
+  background: linear-gradient(180deg, rgba(16, 26, 30, 0.36) 0%, rgba(16, 26, 30, 0.1) 52%, rgba(16, 26, 30, 0) 100%);
+  pointer-events: none;
+}
+
+.title-hero {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 520px;
+  width: 100%;
+  animation: riseIn 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.title-kicker {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.26em;
+  color: rgba(255, 244, 216, 0.92);
+  text-shadow: 0 2px 10px rgba(12, 18, 20, 0.5);
+}
+
+.title-logo {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(46px, 9.5vw, 76px);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1.08;
+  color: var(--washi);
+  text-shadow: 0 6px 28px rgba(14, 22, 24, 0.55);
+  padding-left: 0.16em; /* Optical balance for letter-spacing */
+}
+
+.title-tagline {
+  margin: 12px 0 26px;
+  font-size: clamp(13px, 2.2vw, 15px);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: rgba(252, 247, 236, 0.92);
+  text-shadow: 0 2px 12px rgba(12, 18, 20, 0.65);
+}
+
+.title-cta-group {
+  margin-bottom: 20px;
+}
+
+/* Tactile Buttons */
+.btn-primary {
+  appearance: none;
+  border: none;
+  border-radius: 999px;
+  background: var(--vermilion);
+  color: #fffdf8;
+  font-family: var(--font-sans);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 14px 36px;
+  min-width: 210px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(196, 62, 41, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  transition: transform 0.14s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.btn-primary:hover {
+  background: var(--vermilion-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 14px 32px rgba(196, 62, 41, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.btn-primary:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+.btn-subkey {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(20, 12, 10, 0.24);
+  color: rgba(255, 250, 242, 0.92);
+}
+
+.btn-secondary {
+  appearance: none;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 999px;
+  background: rgba(250, 245, 232, 0.08);
+  color: var(--washi);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
+  padding: 12px 28px;
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+
+.btn-secondary:hover {
+  background: rgba(250, 245, 232, 0.15);
+}
+
+.btn-ghost {
+  appearance: none;
+  border: 1px solid rgba(250, 245, 232, 0.22);
+  border-radius: 999px;
+  background: rgba(18, 27, 30, 0.5);
+  color: var(--washi);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 15px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: background 0.16s ease, transform 0.12s ease;
+}
+
+.btn-ghost:hover {
+  background: rgba(18, 27, 30, 0.74);
+  transform: translateY(-1px);
+}
+
+.btn-text {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--washi-muted);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 12px;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.btn-text:hover {
+  color: var(--washi);
+}
+
+.count-chip {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(245, 196, 81, 0.22);
+  color: var(--lantern-gold);
+}
+
+.title-stats-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  padding: 9px 20px;
+  border-radius: 999px;
+  background: rgba(18, 27, 30, 0.52);
+  border: 1px solid rgba(250, 245, 232, 0.15);
+  backdrop-filter: blur(8px);
+  margin-bottom: 16px;
+}
+
+.stat-pill {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.stat-label {
+  font-size: 11px;
+  color: var(--washi-muted);
+}
+
+.stat-value {
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--washi);
+}
+
+.stat-divider {
+  width: 1px;
+  height: 14px;
+  background: var(--hairline-strong);
+}
+
+.title-secondary-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* =========================== PANEL CARDS & MODALS =========================== */
+
+.panel-card {
+  width: min(440px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--ink-surface-strong);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-lg);
+  padding: 26px 26px 22px;
+  box-shadow: var(--shadow-soft);
+  animation: panelPop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wide-card {
+  width: min(600px, 100%);
+}
+
+.compact-card {
+  width: min(340px, 100%);
+  text-align: center;
+}
+
+.panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.panel-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.panel-subtitle {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--washi-muted);
+  line-height: 1.5;
+}
+
+.modal-close {
+  appearance: none;
+  border: 1px solid var(--hairline);
+  background: rgba(250, 245, 232, 0.06);
+  color: var(--washi);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 14px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.modal-close:hover {
+  background: rgba(250, 245, 232, 0.14);
+}
+
+.stack-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+/* =========================== GAME OVER CARD =========================== */
+
+.gameover-diagnosis {
+  text-align: center;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.go-headline {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(20px, 4.5vw, 25px);
+  font-weight: 700;
+  color: #ffe6a8;
+  letter-spacing: 0.05em;
+}
+
+.go-detail {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: var(--washi-muted);
+}
+
+.go-hero-metrics {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 0 14px;
+}
+
+.go-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--washi-muted);
+  margin-bottom: 4px;
+}
+
+.go-number-row {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.go-big-num {
+  font-size: clamp(38px, 8vw, 48px);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.go-unit {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--washi-muted);
+}
+
+.new-best-seal {
+  margin-left: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #1c1608;
+  background: var(--lantern-gold);
+  padding: 3px 9px;
+  border-radius: 999px;
+  align-self: center;
+}
+
+.go-rank-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 84px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(250, 245, 232, 0.06);
+  border: 1px solid var(--hairline);
+}
+
+.go-rank-grade {
+  font-family: var(--font-serif);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.go-rank-label {
+  font-size: 11px;
+  margin-top: 4px;
+  color: var(--washi-muted);
+  white-space: nowrap;
+}
+
+.go-breakdown {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  padding: 12px 0 18px;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.go-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.go-stat span {
+  font-size: 10.5px;
+  color: var(--washi-muted);
+}
+
+.go-stat strong {
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.unlock-banner {
+  margin-top: 14px;
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  background: rgba(245, 196, 81, 0.14);
+  border: 1px solid rgba(245, 196, 81, 0.34);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.unlock-kicker {
+  margin: 0;
+  font-size: 11px;
+  color: var(--lantern-gold);
+  font-weight: 700;
+}
+
+.unlock-name {
+  font-family: var(--font-serif);
+  font-size: 16px;
+}
+
+.btn-equip {
+  appearance: none;
+  border: none;
+  border-radius: 999px;
+  background: var(--lantern-gold);
+  color: #1c1608;
+  font-weight: 700;
+  font-size: 12.5px;
+  padding: 7px 14px;
+  cursor: pointer;
+}
+
+.go-actions {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.retry-primary {
+  width: 100%;
+}
+
+.go-secondary-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* =========================== SKINS WARDROBE =========================== */
+
+.skins-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.skin-card {
+  position: relative;
+  border: 1px solid var(--hairline);
+  background: rgba(250, 245, 232, 0.04);
+  border-radius: var(--radius-md);
+  padding: 14px 12px;
+  text-align: left;
+  color: var(--washi);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.skin-card:hover:not(.locked) {
+  background: rgba(250, 245, 232, 0.09);
+  transform: translateY(-1px);
+}
+
+.skin-card.selected {
+  border-color: var(--lantern-gold);
+  background: rgba(245, 196, 81, 0.11);
+}
+
+.skin-card.locked {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+.skin-swatch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.skin-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 2px solid;
+  position: relative;
+}
+
+.skin-avatar-accent {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  border: 2px solid #141c1f;
+}
+
+.skin-status {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(250, 245, 232, 0.1);
+}
+
+.skin-card.selected .skin-status {
+  background: var(--lantern-gold);
+  color: #1c1608;
+}
+
+.skin-name {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.skin-sub {
+  font-size: 11px;
+  color: var(--washi-muted);
+}
+
+.skin-unlock {
+  font-size: 10.5px;
+  color: rgba(255, 224, 145, 0.85);
+  line-height: 1.4;
+}
+
+/* =========================== GDD MODES & SETTINGS =========================== */
+
+.modes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mode-card {
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--hairline);
+  background: rgba(250, 245, 232, 0.04);
+  color: var(--washi);
+  border-radius: var(--radius-md);
+  padding: 13px 15px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.mode-card:hover {
+  background: rgba(250, 245, 232, 0.08);
+}
+
+.mode-card.selected {
+  border-color: var(--vermilion);
+  background: rgba(229, 91, 68, 0.14);
+}
+
+.mode-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.mode-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mode-name {
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.mode-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(250, 245, 232, 0.12);
+  color: var(--lantern-gold);
+}
+
+.mode-record {
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--washi-muted);
+}
+
+.mode-desc {
+  margin: 0;
+  font-size: 12px;
+  color: var(--washi-muted);
+  line-height: 1.5;
+}
+
+.settings-toggles {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.toggle-row input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--vermilion);
+  cursor: pointer;
+}
+
+/* =========================== HOW TO PLAY =========================== */
+
+.howto-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.howto-item {
+  padding: 13px 14px;
+  border-radius: var(--radius-sm);
+  background: rgba(250, 245, 232, 0.04);
+  border: 1px solid var(--hairline);
+}
+
+.howto-item h3 {
+  margin: 0 0 6px;
+  font-size: 13.5px;
+  color: var(--lantern-gold);
+}
+
+.howto-item p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--washi-muted);
+}
+
+.howto-footer {
+  margin-top: 16px;
+  display: flex;
+  justify-content: center;
+}
+
+/* =========================== ANIMATIONS =========================== */
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes panelPop {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes comboPop {
+  from { transform: scale(0.88); }
+  to { transform: scale(1); }
+}
+
+@keyframes pipShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  55% { transform: translateX(5px); }
+  80% { transform: translateX(-3px); }
+}
+
+/* =========================== MOBILE RESPONSIVE =========================== */
+
+@media (max-width: 600px) {
+  .hud {
+    padding: max(10px, env(safe-area-inset-top)) 10px 8px;
+    gap: 6px;
+  }
+
+  .hud-pips {
+    gap: 6px;
+    padding: 5px 9px;
+  }
+
+  .pip-slot {
+    width: 18px;
+    height: 18px;
+  }
+
+  .pip-ring {
+    width: 18px;
+    height: 18px;
+  }
+
+  .pip-core {
+    width: 10px;
+    height: 10px;
+  }
+
+  .hud-right {
+    gap: 7px;
+  }
+
+  .hud-score {
+    font-size: 17px;
+  }
+
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .hud-best-mini {
+    display: none;
+  }
+
+  .title-stats-strip {
+    gap: 10px;
+    padding: 8px 14px;
+  }
+
+  .go-breakdown {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px 8px;
+  }
+
+  .howto-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .panel-card {
+    padding: 20px 18px 18px;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <main id="app" class="game-shell" aria-label="あと一歩 ゲーム画面">
+    <canvas id="game-canvas" aria-label="あと一歩 プレイキャンバス"></canvas>
+
+    <!-- In-Game Minimalist HUD -->
+    <header id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-left">
+        <div class="hud-distance-row">
+          <span id="hud-distance" class="hud-distance">0</span>
+          <span class="hud-unit">m</span>
+          <span id="hud-best-badge" class="hud-best-mini">BEST 0m</span>
+        </div>
+        <div class="hud-meta-row">
+          <span id="hud-biome" class="hud-biome">夜明けの苔庭</span>
+          <span id="hud-mode-tag" class="hud-mode-tag">標準</span>
+        </div>
+        <div id="hud-combo" class="hud-combo hidden">
+          <span id="hud-combo-label" class="hud-combo-text">あと一歩 ×2</span>
+          <span class="hud-combo-bar"><span id="hud-combo-fill"></span></span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div id="hud-pips" class="hud-pips" role="status" aria-label="残りジャンプ歩数"></div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-score-block">
+          <span class="hud-score-caption">SCORE</span>
+          <span id="hud-score" class="hud-score">0</span>
+        </div>
+        <div class="hud-actions">
+          <button id="btn-hud-mute" class="icon-btn" type="button" aria-label="音声の切り替え" title="音声">
+            <svg id="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+            <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+          </button>
+          <button id="btn-hud-pause" class="icon-btn" type="button" aria-label="一時停止" title="一時停止 (P)">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="8" y1="5" x2="8" y2="19"></line><line x1="16" y1="5" x2="16" y2="19"></line></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Title Screen Overlay (Floats cleanly over live animated Dawn Moss Terrace) -->
+    <section id="screen-title" class="overlay screen-title" aria-label="タイトル画面">
+      <div class="title-hero">
+        <p class="title-kicker">ギリギリ回避アクション</p>
+        <h1 class="title-logo">あと一歩</h1>
+        <p class="title-tagline">操作はタップひとつ。一歩の判断が、景色を変える。</p>
+
+        <div class="title-cta-group">
+          <button id="btn-start" class="btn-primary" type="button">
+            <span>はじめる</span>
+            <span class="btn-subkey">TAP / SPACE</span>
+          </button>
+        </div>
+
+        <div class="title-stats-strip">
+          <div class="stat-pill">
+            <span class="stat-label">自己ベスト</span>
+            <strong id="title-best-dist" class="stat-value">0m</strong>
+          </div>
+          <span class="stat-divider" aria-hidden="true"></span>
+          <div class="stat-pill">
+            <span class="stat-label">最高スコア</span>
+            <strong id="title-best-score" class="stat-value">0</strong>
+          </div>
+          <span class="stat-divider" aria-hidden="true"></span>
+          <div class="stat-pill">
+            <span class="stat-label">ルール</span>
+            <strong id="title-mode-name" class="stat-value">標準</strong>
+          </div>
+        </div>
+
+        <nav class="title-secondary-nav" aria-label="サブメニュー">
+          <button id="btn-open-skins" class="btn-ghost" type="button">
+            <span>すがた</span>
+            <span id="title-skin-count" class="count-chip">1/5</span>
+          </button>
+          <button id="btn-open-rules" class="btn-ghost" type="button">
+            <span>ルール・設定</span>
+          </button>
+          <button id="btn-open-howto" class="btn-ghost" type="button">
+            <span>あそびかた</span>
+          </button>
+          <button id="btn-title-mute" class="btn-ghost" type="button">
+            <span id="title-mute-label">音声 ON</span>
+          </button>
+        </nav>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="screen-pause" class="overlay modal-backdrop hidden" aria-label="一時停止">
+      <div class="panel-card compact-card">
+        <h2 class="panel-title">ひと休み</h2>
+        <p class="panel-subtitle">息を整えて、次の一歩へ。</p>
+        <div class="stack-actions">
+          <button id="btn-resume" class="btn-primary" type="button">再開する</button>
+          <button id="btn-pause-retry" class="btn-secondary" type="button">最初からやり直す</button>
+          <button id="btn-pause-title" class="btn-text" type="button">タイトルへ戻る</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay (Zero-Friction Instant Retry!) -->
+    <section id="screen-gameover" class="overlay modal-backdrop hidden" aria-label="ゲームオーバー">
+      <div class="panel-card gameover-card">
+        <div class="gameover-diagnosis">
+          <p id="go-headline" class="go-headline">あと 12cm 高ければ…！</p>
+          <p id="go-detail" class="go-detail">紙一重！ほんの少し早く跳べば越えられた</p>
+        </div>
+
+        <div class="go-hero-metrics">
+          <div class="go-metric-main">
+            <span class="go-label">到達距離</span>
+            <div class="go-number-row">
+              <strong id="go-distance" class="go-big-num">0</strong>
+              <span class="go-unit">m</span>
+              <span id="go-new-best" class="new-best-seal hidden">新記録</span>
+            </div>
+          </div>
+
+          <div id="go-rank-badge" class="go-rank-badge">
+            <span id="go-rank-grade" class="go-rank-grade">C</span>
+            <span id="go-rank-label" class="go-rank-label">旅立ち</span>
+          </div>
+        </div>
+
+        <div class="go-breakdown">
+          <div class="go-stat">
+            <span>スコア</span>
+            <strong id="go-score">0</strong>
+          </div>
+          <div class="go-stat">
+            <span>ギリギリ回避</span>
+            <strong id="go-close-calls">0回</strong>
+          </div>
+          <div class="go-stat">
+            <span>最大連鎖</span>
+            <strong id="go-max-combo">×0</strong>
+          </div>
+          <div class="go-stat">
+            <span>自己ベスト</span>
+            <strong id="go-best-dist">0m</strong>
+          </div>
+        </div>
+
+        <div id="go-unlock-banner" class="unlock-banner hidden">
+          <div>
+            <p class="unlock-kicker">新しいすがたが解放！</p>
+            <strong id="go-unlock-name" class="unlock-name">ホタルび</strong>
+          </div>
+          <button id="btn-equip-unlock" class="btn-equip" type="button">着替える</button>
+        </div>
+
+        <div class="go-actions">
+          <button id="btn-retry" class="btn-primary retry-primary" type="button">
+            <span>もう一度</span>
+            <span class="btn-subkey">TAP / SPACE</span>
+          </button>
+          <div class="go-secondary-row">
+            <button id="btn-go-skins" class="btn-text" type="button">すがた</button>
+            <button id="btn-go-rules" class="btn-text" type="button">ルール切替</button>
+            <button id="btn-go-title" class="btn-text" type="button">タイトル</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Skins Wardrobe Modal -->
+    <section id="modal-skins" class="overlay modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="skins-title">
+      <div class="panel-card wide-card">
+        <div class="panel-header">
+          <div>
+            <h2 id="skins-title" class="panel-title">すがたを選ぶ</h2>
+            <p class="panel-subtitle">走行距離やギリギリ回避の記録で新しい精霊が解放されます。</p>
+          </div>
+          <button class="modal-close" data-close-modal="modal-skins" type="button" aria-label="閉じる">✕</button>
+        </div>
+        <div id="skins-grid" class="skins-grid"></div>
+      </div>
+    </section>
+
+    <!-- GDD Rule Mode & Settings Modal -->
+    <section id="modal-rules" class="overlay modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+      <div class="panel-card wide-card">
+        <div class="panel-header">
+          <div>
+            <h2 id="rules-title" class="panel-title">ルール・設定</h2>
+            <p class="panel-subtitle">企画書で検討したジャンプ資源の4方式をそのまま切り替え・検証できます。</p>
+          </div>
+          <button class="modal-close" data-close-modal="modal-rules" type="button" aria-label="閉じる">✕</button>
+        </div>
+
+        <div id="modes-list" class="modes-list"></div>
+
+        <div class="settings-toggles">
+          <label class="toggle-row">
+            <span>環境音・BGM（五音階サウンド）</span>
+            <input id="toggle-bgm" type="checkbox" checked />
+          </label>
+          <label class="toggle-row">
+            <span>自己ベストのゴースト表示</span>
+            <input id="toggle-ghost" type="checkbox" checked />
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- How To Play Modal -->
+    <section id="modal-howto" class="overlay modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+      <div class="panel-card wide-card">
+        <div class="panel-header">
+          <div>
+            <h2 id="howto-title" class="panel-title">あそびかた</h2>
+            <p class="panel-subtitle">シンプル操作 × ギリギリの駆け引き</p>
+          </div>
+          <button class="modal-close" data-close-modal="modal-howto" type="button" aria-label="閉じる">✕</button>
+        </div>
+        <div class="howto-grid">
+          <article class="howto-item">
+            <h3>1. タップで「一歩」ジャンプ</h3>
+            <p>生き物は自動で前進します。画面タップ（クリック / Space / ↑）で一歩分だけジャンプ。空中でもう一度押すと<strong>空中ステップ</strong>もできます。</p>
+          </article>
+          <article class="howto-item">
+            <h3>2. 歩数は限られている</h3>
+            <p>背中に浮かぶ光の玉が<strong>残りジャンプ回数（標準3歩）</strong>。無駄に連打すると次の穴で歩数が尽きます。道中の<strong>石灯籠（安全地帯）</strong>で全回復。</p>
+          </article>
+          <article class="howto-item">
+            <h3>3. ギリギリ回避で「+1歩」即回復！</h3>
+            <p>障害物や崖の<strong>本当に直前（あと一歩！）</strong>で跳ぶ、または紙一重でかすめて越えるとボーナス連鎖＆<strong>ジャンプ歩数が+1回復</strong>します。</p>
+          </article>
+          <article class="howto-item">
+            <h3>4. 地形を読み解く</h3>
+            <p>高い石柱は<strong>二歩跳び</strong>や段差から越え、頭上の<strong>古木の門</strong>は低い一歩でくぐり抜けましょう。崩れる石橋や浮石もタイミングが鍵です。</p>
+          </article>
+        </div>
+        <div class="howto-footer">
+          <button class="btn-primary" data-close-modal="modal-howto" type="button">わかった！</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+(() => {
+'use strict';
+// ===== src/game/constants.js =====
+/**
+ * Core game constants, physics tuning, jump resource modes (from GDD),
+ * unlockable creature skins, and ranking thresholds for 「あと一歩」.
+ */
+
+const VIRTUAL_HEIGHT = 540;
+const GROUND_Y = 412;
+const PIXELS_PER_METER = 18;
+
+/** Fixed 120Hz simulation timestep for deterministic physics across all refresh rates. */
+const FIXED_DT = 1 / 120;
+const MAX_FRAME_DT = 0.05;
+
+const PHYSICS = {
+  // Horizontal speed curve: smooth asymptotic climb so difficulty feels fair & rhythmic
+  BASE_SPEED: 256,
+  SPEED_GAIN: 122,
+  SPEED_SCALE_METERS: 420,
+
+  // "一歩だけジャンプ" vertical physics — asymmetric gravity for crisp takeoff & hang-time
+  JUMP_VY: -556,
+  AIR_JUMP_VY: -504,
+  GRAVITY_UP: 1520,
+  GRAVITY_APEX: 1120,
+  GRAVITY_DOWN: 1980,
+  APEX_VY_THRESHOLD: 88,
+  MAX_FALL_VY: 880,
+
+  // Forgiving feel windows
+  COYOTE_TIME: 0.092,       // 92ms grace after running off a ledge
+  JUMP_BUFFER: 0.115,       // 115ms input buffer before landing
+  LANDING_SQUASH_TIME: 0.14,
+
+  // Player hitbox (intentionally slightly tighter than visual silhouette for fair feel)
+  PLAYER_WIDTH: 22,
+  PLAYER_HEIGHT: 28,
+  PLAYER_VISUAL_R: 16,
+
+  // Razor-thin close-call ("あと一歩") detection margins (world units)
+  CLOSE_BRINK_DIST: 56,     // Jump within 56u before an obstacle
+  PERFECT_BRINK_DIST: 26,   // Jump within 26u before an obstacle -> 神一歩!
+  CLOSE_PIT_EDGE_DIST: 38,  // Jump within 38u of pit edge
+  PERFECT_PIT_EDGE_DIST: 18,// Jump within 18u or during coyote time -> 崖っぷち神一歩!
+  CLOSE_GRAZE_MARGIN: 20,   // Airborne vertical skim within 20u of obstacle/archway
+  CLOSE_LAND_MARGIN: 22,    // Land within 22u of a pit's far edge
+
+  COMBO_WINDOW: 6.8,        // Seconds to maintain close-call combo
+  MAX_COMBO: 5,
+};
+
+/**
+ * The 4 jump resource rules directly corresponding to the GDD exploration:
+ * - hybrid: Flagship recommended synthesis (3 pips + safe-zone refill + slow recovery + ギリギリ +1)
+ * - count:  方式A (残り回数制) — 4 pips, no passive recovery, refill at safe shrines + ギリギリ +1
+ * - timer:  方式B (時間回復制) — 3 pips, brisk cooldown recovery (1.35s)
+ * - zone:   方式C (区間回復制) — 3 pips per sector, only restores at safe zones (pure tactical)
+ */
+const RESOURCE_MODES = {
+  hybrid: {
+    id: 'hybrid',
+    name: 'あと一歩（標準）',
+    shortName: '標準',
+    badge: '推奨',
+    maxPips: 3,
+    rechargeSeconds: 2.85,
+    rechargeInAir: false,
+    safeZoneRefill: true,
+    closeCallRefund: true,
+    description: '3歩制＋安全地帯で全回復＋緩やかな自然回復。ギリギリ回避で+1歩即回復する看板ルール。',
+  },
+  count: {
+    id: 'count',
+    name: '方式A：残り回数制',
+    shortName: '回数制',
+    badge: '企画案A',
+    maxPips: 4,
+    rechargeSeconds: Infinity,
+    rechargeInAir: false,
+    safeZoneRefill: true,
+    closeCallRefund: true,
+    description: '時間回復なし・上限4歩。回復の灯籠とギリギリ回避だけで歩数をやりくりする緊張モード。',
+  },
+  timer: {
+    id: 'timer',
+    name: '方式B：時間回復制',
+    shortName: '時間回復',
+    badge: '企画案B',
+    maxPips: 3,
+    rechargeSeconds: 1.35,
+    rechargeInAir: true,
+    safeZoneRefill: true,
+    closeCallRefund: false,
+    description: '約1.35秒ごとに1歩が自然回復。一定テンポで連続ジャンプのリズムを刻むモード。',
+  },
+  zone: {
+    id: 'zone',
+    name: '方式C：区間回復制',
+    shortName: '区間回復',
+    badge: '企画案C',
+    maxPips: 3,
+    rechargeSeconds: Infinity,
+    rechargeInAir: false,
+    safeZoneRefill: true,
+    closeCallRefund: false,
+    description: '灯籠の間を厳密に3歩だけで突破する詰将棋ハードモード。無駄跳び一切禁止。',
+  },
+};
+
+const DEFAULT_MODE_ID = 'hybrid';
+
+/**
+ * Unlockable protagonist creature skins earned purely by skill & play milestones.
+ */
+const SKINS = [
+  {
+    id: 'kokemaru',
+    name: 'コケまる',
+    subtitle: '森の芽の精霊',
+    bodyColor: '#FAF5E8',
+    bellyColor: '#EDE3CD',
+    outlineColor: '#25322C',
+    accentColor: '#E55B44', // Scarf / ribbon
+    sproutColor: '#56A36A',
+    glowColor: '#F5CE62',
+    eyeColor: '#1E2823',
+    earStyle: 'sprout',
+    unlockHint: '最初から解放',
+    checkUnlock: () => true,
+  },
+  {
+    id: 'hotarubi',
+    name: 'ホタルび',
+    subtitle: '灯籠の火の子',
+    bodyColor: '#FFF3D1',
+    bellyColor: '#FAD98C',
+    outlineColor: '#3B2516',
+    accentColor: '#F28B30',
+    sproutColor: '#FFE47A',
+    glowColor: '#FFB347',
+    eyeColor: '#2E1A0D',
+    earStyle: 'flame',
+    unlockHint: '100m 到達 または 累計ギリギリ 5回',
+    checkUnlock: (stats) => stats.bestDistance >= 100 || stats.totalCloseCalls >= 5,
+  },
+  {
+    id: 'mizutama',
+    name: 'ミズタマ',
+    subtitle: '朝露のしずく',
+    bodyColor: '#E2F7F6',
+    bellyColor: '#B5E6E4',
+    outlineColor: '#193B42',
+    accentColor: '#3AA6B9',
+    sproutColor: '#7BE0D6',
+    glowColor: '#8CF0EC',
+    eyeColor: '#102B33',
+    earStyle: 'drop',
+    unlockHint: '250m 到達 または ギリギリ 3連鎖',
+    checkUnlock: (stats) => stats.bestDistance >= 250 || stats.maxCombo >= 3,
+  },
+  {
+    id: 'tsukinowa',
+    name: 'ツキノワ',
+    subtitle: '月影のうさぎ',
+    bodyColor: '#27323F',
+    bellyColor: '#3D4D61',
+    outlineColor: '#111720',
+    accentColor: '#E8C468',
+    sproutColor: '#F5E9C8',
+    glowColor: '#D6E4FF',
+    eyeColor: '#FAF4DF',
+    earStyle: 'hare',
+    unlockHint: '450m 到達 または 累計走行 1500m',
+    checkUnlock: (stats) => stats.bestDistance >= 450 || stats.totalDistance >= 1500,
+  },
+  {
+    id: 'akane',
+    name: 'アカネ',
+    subtitle: '夕映えの小狐',
+    bodyColor: '#F6E5D4',
+    bellyColor: '#F2C19E',
+    outlineColor: '#3B1D1B',
+    accentColor: '#D93B3B',
+    sproutColor: '#EB6B40',
+    glowColor: '#FF9E66',
+    eyeColor: '#291212',
+    earStyle: 'fox',
+    unlockHint: '700m 到達 または 1プレイでギリギリ 12回',
+    checkUnlock: (stats) => stats.bestDistance >= 700 || stats.bestRunCloseCalls >= 12,
+  },
+];
+
+const RANKS = [
+  { minScore: 0, label: '旅立ち', grade: 'C', color: '#8FA89B' },
+  { minScore: 600, label: '軽快な一歩', grade: 'B', color: '#5DA682' },
+  { minScore: 1600, label: '風読み', grade: 'A', color: '#E8A54B' },
+  { minScore: 3200, label: '紙一重の達人', grade: 'S', color: '#E55B44' },
+  { minScore: 5500, label: '神一歩', grade: 'SS', color: '#F5C451' },
+];
+
+function getSpeedAtDistance(distanceMeters) {
+  return (
+    PHYSICS.BASE_SPEED +
+    PHYSICS.SPEED_GAIN * (1 - Math.exp(-Math.max(0, distanceMeters) / PHYSICS.SPEED_SCALE_METERS))
+  );
+}
+
+function getRankForScore(score) {
+  let rank = RANKS[0];
+  for (const r of RANKS) {
+    if (score >= r.minScore) rank = r;
+  }
+  return rank;
+}
+
+// ===== src/render/biomes.js =====
+/**
+ * Atmospheric biome palette definitions & smooth continuous interpolation.
+ * Transitions seamlessly as the player progresses from Dawn -> Sunlit Ruins ->
+ * Crimson Dusk -> Moonlit Fireflies -> Starlit Cloud Sea.
+ */
+
+const BIOMES = [
+  {
+    id: 'dawn',
+    name: '夜明けの苔庭',
+    startMeters: 0,
+    skyTop: [122, 168, 179],
+    skyMid: [219, 209, 184],
+    skyBottom: [246, 217, 178],
+    sunColor: [255, 244, 214],
+    sunGlow: [255, 214, 148],
+    sunY: 0.34,
+    sunRadius: 42,
+    farHill: [124, 152, 150],
+    midHill: [88, 121, 113],
+    nearSil: [54, 83, 74],
+    fogColor: [238, 226, 200],
+    fogAlpha: 0.32,
+    groundTop: [88, 142, 95],
+    groundHighlight: [130, 180, 114],
+    groundBody: [67, 79, 73],
+    groundDeep: [41, 49, 46],
+    stoneColor: [110, 119, 112],
+    stoneHighlight: [164, 172, 157],
+    dangerTint: [214, 92, 68],
+    lanternGlow: [255, 214, 120],
+    ambientParticle: [255, 246, 210],
+    starAlpha: 0.0,
+    sunbeamAlpha: 0.16,
+    nightFactor: 0.0,
+  },
+  {
+    id: 'sunlit',
+    name: '陽だまりの古代橋',
+    startMeters: 160,
+    skyTop: [78, 146, 178],
+    skyMid: [158, 205, 212],
+    skyBottom: [242, 229, 196],
+    sunColor: [255, 250, 228],
+    sunGlow: [255, 228, 164],
+    sunY: 0.22,
+    sunRadius: 36,
+    farHill: [116, 156, 158],
+    midHill: [84, 124, 116],
+    nearSil: [62, 90, 79],
+    fogColor: [232, 232, 210],
+    fogAlpha: 0.24,
+    groundTop: [98, 150, 88],
+    groundHighlight: [148, 192, 112],
+    groundBody: [114, 96, 80],
+    groundDeep: [70, 58, 49],
+    stoneColor: [152, 132, 112],
+    stoneHighlight: [204, 184, 158],
+    dangerTint: [214, 84, 62],
+    lanternGlow: [255, 206, 108],
+    ambientParticle: [255, 252, 236],
+    starAlpha: 0.0,
+    sunbeamAlpha: 0.14,
+    nightFactor: 0.0,
+  },
+  {
+    id: 'dusk',
+    name: '茜空の断崖路',
+    startMeters: 340,
+    skyTop: [54, 72, 98],
+    skyMid: [188, 106, 88],
+    skyBottom: [245, 175, 116],
+    sunColor: [255, 216, 160],
+    sunGlow: [245, 126, 78],
+    sunY: 0.48,
+    sunRadius: 56,
+    farHill: [98, 76, 88],
+    midHill: [68, 56, 70],
+    nearSil: [43, 38, 49],
+    fogColor: [234, 152, 108],
+    fogAlpha: 0.28,
+    groundTop: [122, 112, 74],
+    groundHighlight: [176, 148, 92],
+    groundBody: [69, 55, 58],
+    groundDeep: [38, 30, 35],
+    stoneColor: [104, 86, 88],
+    stoneHighlight: [168, 134, 118],
+    dangerTint: [238, 96, 66],
+    lanternGlow: [255, 194, 94],
+    ambientParticle: [255, 206, 140],
+    starAlpha: 0.28,
+    sunbeamAlpha: 0.12,
+    nightFactor: 0.35,
+  },
+  {
+    id: 'moonlit',
+    name: '月影の蛍渓谷',
+    startMeters: 560,
+    skyTop: [18, 36, 48],
+    skyMid: [34, 66, 78],
+    skyBottom: [64, 112, 118],
+    sunColor: [242, 248, 240],
+    sunGlow: [152, 214, 212],
+    sunY: 0.24,
+    sunRadius: 34,
+    farHill: [32, 62, 72],
+    midHill: [22, 46, 56],
+    nearSil: [14, 31, 38],
+    fogColor: [96, 156, 158],
+    fogAlpha: 0.22,
+    groundTop: [54, 114, 104],
+    groundHighlight: [92, 174, 156],
+    groundBody: [36, 52, 58],
+    groundDeep: [18, 28, 33],
+    stoneColor: [64, 86, 92],
+    stoneHighlight: [118, 154, 158],
+    dangerTint: [242, 112, 86],
+    lanternGlow: [160, 244, 214],
+    ambientParticle: [174, 250, 214],
+    starAlpha: 0.85,
+    sunbeamAlpha: 0.08,
+    nightFactor: 0.88,
+  },
+  {
+    id: 'starlit',
+    name: '星降る雲海',
+    startMeters: 840,
+    skyTop: [14, 25, 42],
+    skyMid: [28, 56, 78],
+    skyBottom: [84, 134, 140],
+    sunColor: [252, 245, 224],
+    sunGlow: [198, 232, 224],
+    sunY: 0.20,
+    sunRadius: 38,
+    farHill: [34, 58, 76],
+    midHill: [23, 42, 58],
+    nearSil: [16, 28, 42],
+    fogColor: [142, 196, 198],
+    fogAlpha: 0.25,
+    groundTop: [72, 136, 128],
+    groundHighlight: [132, 206, 190],
+    groundBody: [42, 56, 68],
+    groundDeep: [20, 29, 38],
+    stoneColor: [78, 98, 112],
+    stoneHighlight: [154, 184, 196],
+    dangerTint: [250, 124, 92],
+    lanternGlow: [255, 226, 134],
+    ambientParticle: [248, 238, 184],
+    starAlpha: 1.0,
+    sunbeamAlpha: 0.10,
+    nightFactor: 0.95,
+  },
+];
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+function smoothstep(t) {
+  const c = Math.max(0, Math.min(1, t));
+  return c * c * (3 - 2 * c);
+}
+
+function lerpRGB(c1, c2, t) {
+  return [
+    Math.round(lerp(c1[0], c2[0], t)),
+    Math.round(lerp(c1[1], c2[1], t)),
+    Math.round(lerp(c1[2], c2[2], t)),
+  ];
+}
+
+function rgb(c, a = 1) {
+  return a >= 1 ? `rgb(${c[0]},${c[1]},${c[2]})` : `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+}
+
+/**
+ * Computes smoothly blended biome colors & lighting parameters for any distance in meters.
+ * Loops gently back to Dawn after 1200m so endless runs stay visually alive forever!
+ */
+function sampleBiome(distanceMeters) {
+  const cycleLength = 1220;
+  const m = ((distanceMeters % cycleLength) + cycleLength) % cycleLength;
+
+  let idx = 0;
+  for (let i = 0; i < BIOMES.length; i++) {
+    if (m >= BIOMES[i].startMeters) idx = i;
+  }
+
+  const current = BIOMES[idx];
+  const next = BIOMES[(idx + 1) % BIOMES.length];
+  const nextStart = idx + 1 < BIOMES.length ? next.startMeters : cycleLength;
+  const blendWindow = 70; // Smooth 70-meter atmospheric transition
+  const distToNext = nextStart - m;
+
+  let t = 0;
+  if (distToNext < blendWindow) {
+    t = smoothstep(1 - distToNext / blendWindow);
+  }
+
+  return {
+    name: t > 0.55 ? next.name : current.name,
+    id: t > 0.55 ? next.id : current.id,
+    skyTop: lerpRGB(current.skyTop, next.skyTop, t),
+    skyMid: lerpRGB(current.skyMid, next.skyMid, t),
+    skyBottom: lerpRGB(current.skyBottom, next.skyBottom, t),
+    sunColor: lerpRGB(current.sunColor, next.sunColor, t),
+    sunGlow: lerpRGB(current.sunGlow, next.sunGlow, t),
+    sunY: lerp(current.sunY, next.sunY, t),
+    sunRadius: lerp(current.sunRadius, next.sunRadius, t),
+    farHill: lerpRGB(current.farHill, next.farHill, t),
+    midHill: lerpRGB(current.midHill, next.midHill, t),
+    nearSil: lerpRGB(current.nearSil, next.nearSil, t),
+    fogColor: lerpRGB(current.fogColor, next.fogColor, t),
+    fogAlpha: lerp(current.fogAlpha, next.fogAlpha, t),
+    groundTop: lerpRGB(current.groundTop, next.groundTop, t),
+    groundHighlight: lerpRGB(current.groundHighlight, next.groundHighlight, t),
+    groundBody: lerpRGB(current.groundBody, next.groundBody, t),
+    groundDeep: lerpRGB(current.groundDeep, next.groundDeep, t),
+    stoneColor: lerpRGB(current.stoneColor, next.stoneColor, t),
+    stoneHighlight: lerpRGB(current.stoneHighlight, next.stoneHighlight, t),
+    dangerTint: lerpRGB(current.dangerTint, next.dangerTint, t),
+    lanternGlow: lerpRGB(current.lanternGlow, next.lanternGlow, t),
+    ambientParticle: lerpRGB(current.ambientParticle, next.ambientParticle, t),
+    starAlpha: lerp(current.starAlpha, next.starAlpha, t),
+    sunbeamAlpha: lerp(current.sunbeamAlpha, next.sunbeamAlpha, t),
+    nightFactor: lerp(current.nightFactor, next.nightFactor, t),
+  };
+}
+
+// ===== src/game/patterns.js =====
+/**
+ * Hand-crafted obstacle chunk library & fairness-guaranteed Procedural Pattern Director.
+ *
+ * Key invariant: Every chunk declares `minPips` (optimal minimum hops needed to clear).
+ * The director tracks cumulative `pipsSinceShrine` and guarantees a Safe Zone Lantern Shrine
+ * before cumulative demand ever exceeds the current mode's jump budget — making EVERY seed
+ * mathematically solvable in all 4 GDD resource modes!
+ */
+
+
+let nextEntityId = 1;
+function resetEntityIds() {
+  nextEntityId = 1;
+}
+function uid() {
+  return nextEntityId++;
+}
+
+/**
+ * Deterministic seeded PRNG (Mulberry32) so tests & replays are reproducible.
+ */
+function createRng(seed = Date.now()) {
+  let a = seed >>> 0;
+  return function rng() {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Pattern definitions.
+ * Each builder receives (startX, speedScale) and returns:
+ * { length, pits, obstacles, platforms, shrines, dews, hints }
+ * where `speedScale` = currentSpeed / BASE_SPEED (>= 1.0) scales horizontal spans naturally
+ * so timing windows remain fair as speed gently rises!
+ */
+const PATTERNS = [
+  // ================= TIER 0 (0m+): Crisp fundamentals =================
+  {
+    id: 'single_rock',
+    tier: 0,
+    minPips: 1,
+    weight: 1.2,
+    build(x, s) {
+      const pre = Math.round(98 * s);
+      const post = Math.round(120 * s);
+      return {
+        length: pre + 34 + post,
+        obstacles: [
+          { id: uid(), kind: 'rock', x: x + pre, y: GROUND_Y - 40, width: 34, height: 40 },
+        ],
+      };
+    },
+  },
+  {
+    id: 'small_pit',
+    tier: 0,
+    minPips: 1,
+    weight: 1.2,
+    build(x, s) {
+      const pre = Math.round(96 * s);
+      const pitW = Math.round(96 * s);
+      const post = Math.round(122 * s);
+      return {
+        length: pre + pitW + post,
+        pits: [{ id: uid(), x: x + pre, width: pitW }],
+      };
+    },
+  },
+  {
+    id: 'step_over_rock',
+    tier: 0,
+    minPips: 1,
+    weight: 1.0,
+    build(x, s) {
+      const pre = Math.round(88 * s);
+      const platW = Math.round(124 * s);
+      const post = Math.round(118 * s);
+      return {
+        length: pre + platW + post,
+        platforms: [
+          { id: uid(), kind: 'stone', x: x + pre, y: GROUND_Y - 58, width: platW, height: 18 },
+        ],
+        obstacles: [
+          { id: uid(), kind: 'rock', x: x + pre + Math.round(platW * 0.45), y: GROUND_Y - 40, width: 34, height: 40 },
+        ],
+        dews: [
+          { id: uid(), x: x + pre + Math.round(platW * 0.52), y: GROUND_Y - 88 },
+        ],
+      };
+    },
+  },
+
+  // ================= TIER 1 (50m+): Razor-edge & rhythm =================
+  {
+    id: 'twin_rocks_greed',
+    tier: 1,
+    minPips: 1, // 1 razor-thin hop clears BOTH! Or 2 safe hops.
+    weight: 1.35,
+    build(x, s) {
+      const pre = Math.round(102 * s);
+      const gap = Math.round(54 * s);
+      const post = Math.round(124 * s);
+      return {
+        length: pre + 30 + gap + 30 + post,
+        obstacles: [
+          { id: uid(), kind: 'rock', x: x + pre, y: GROUND_Y - 38, width: 30, height: 38 },
+          { id: uid(), kind: 'rock', x: x + pre + 30 + gap, y: GROUND_Y - 38, width: 30, height: 38 },
+        ],
+      };
+    },
+  },
+  {
+    id: 'brink_pit',
+    tier: 1,
+    minPips: 1, // Wide enough that jumping early forces a 2nd pip, brink jump clears in 1!
+    weight: 1.35,
+    build(x, s) {
+      const pre = Math.round(104 * s);
+      const pitW = Math.round(146 * s);
+      const post = Math.round(126 * s);
+      return {
+        length: pre + pitW + post,
+        pits: [{ id: uid(), x: x + pre, width: pitW }],
+      };
+    },
+  },
+  {
+    id: 'medium_stele',
+    tier: 1,
+    minPips: 1,
+    weight: 1.25,
+    build(x, s) {
+      const pre = Math.round(100 * s);
+      const post = Math.round(126 * s);
+      return {
+        length: pre + 34 + post,
+        obstacles: [
+          { id: uid(), kind: 'stele', x: x + pre, y: GROUND_Y - 66, width: 34, height: 66 },
+        ],
+      };
+    },
+  },
+  {
+    id: 'high_road_pit',
+    tier: 1,
+    minPips: 1, // Hop onto stone terrace, ride over pit and drop off free!
+    weight: 1.1,
+    build(x, s) {
+      const pre = Math.round(88 * s);
+      const platX = x + pre;
+      const platW = Math.round(148 * s);
+      const pitX = platX + Math.round(62 * s);
+      const pitW = Math.round(125 * s);
+      const post = Math.round(122 * s);
+      return {
+        length: (pitX - x) + pitW + post,
+        pits: [{ id: uid(), x: pitX, width: pitW }],
+        platforms: [
+          { id: uid(), kind: 'stone', x: platX, y: GROUND_Y - 62, width: platW, height: 18 },
+        ],
+        dews: [
+          { id: uid(), x: platX + Math.round(platW * 0.72), y: GROUND_Y - 94 },
+        ],
+      };
+    },
+  },
+  {
+    id: 'tall_pillar_vault',
+    tier: 1,
+    minPips: 2, // Needs ground hop + air-step (二歩跳び!)
+    weight: 1.15,
+    build(x, s) {
+      const pre = Math.round(110 * s);
+      const post = Math.round(135 * s);
+      return {
+        length: pre + 38 + post,
+        obstacles: [
+          { id: uid(), kind: 'pillar', x: x + pre, y: GROUND_Y - 120, width: 38, height: 120 },
+        ],
+        dews: [
+          { id: uid(), x: x + pre + 19, y: GROUND_Y - 158 },
+        ],
+      };
+    },
+  },
+
+  // ================= TIER 2 (150m+): Resource & combo tension =================
+  {
+    id: 'pit_then_rock',
+    tier: 2,
+    minPips: 2,
+    weight: 1.3,
+    build(x, s) {
+      const pre = Math.round(98 * s);
+      const pitW = Math.round(104 * s);
+      const landRun = Math.round(114 * s);
+      const post = Math.round(124 * s);
+      return {
+        length: pre + pitW + landRun + 34 + post,
+        pits: [{ id: uid(), x: x + pre, width: pitW }],
+        obstacles: [
+          { id: uid(), kind: 'rock', x: x + pre + pitW + landRun, y: GROUND_Y - 42, width: 34, height: 42 },
+        ],
+      };
+    },
+  },
+  {
+    id: 'crumble_bridge',
+    tier: 2,
+    minPips: 2, // Hop onto crumbling stone over wide chasm, then hop off before it drops!
+    weight: 1.15,
+    build(x, s) {
+      const pre = Math.round(98 * s);
+      const pitW = Math.round(268 * s);
+      const slabX = x + pre + Math.round(92 * s);
+      const slabW = Math.round(92 * s);
+      const post = Math.round(124 * s);
+      return {
+        length: pre + pitW + post,
+        pits: [{ id: uid(), x: x + pre, width: pitW }],
+        platforms: [
+          { id: uid(), kind: 'crumble', x: slabX, y: GROUND_Y - 42, width: slabW, height: 18 },
+        ],
+        dews: [
+          { id: uid(), x: slabX + Math.round(slabW * 0.5), y: GROUND_Y - 76 },
+        ],
+      };
+    },
+  },
+  {
+    id: 'arch_duck_rock',
+    tier: 2,
+    minPips: 1, // Low overhead archway! Single crisp hop clears rock & stays under arch; air-jump bonks!
+    weight: 1.35,
+    build(x, s) {
+      const pre = Math.round(104 * s);
+      const archW = Math.round(110 * s);
+      const post = Math.round(126 * s);
+      return {
+        length: pre + archW + post,
+        obstacles: [
+          { id: uid(), kind: 'rock', x: x + pre + Math.round(archW * 0.36), y: GROUND_Y - 38, width: 32, height: 38 },
+          // Hanging wooden torii beam: bottom edge at GROUND_Y - 118 (80u gap above rock; single hop apex ~102u!)
+          { id: uid(), kind: 'arch', x: x + pre, y: GROUND_Y - 220, width: archW, height: 102 },
+        ],
+      };
+    },
+  },
+  {
+    id: 'step_to_pillar',
+    tier: 2,
+    minPips: 2, // Hop onto step, then single hop clears tall pillar effortlessly (or ground double-hop)
+    weight: 1.2,
+    build(x, s) {
+      const pre = Math.round(92 * s);
+      const platW = Math.round(98 * s);
+      const gap = Math.round(78 * s);
+      const post = Math.round(130 * s);
+      return {
+        length: pre + platW + gap + 38 + post,
+        platforms: [
+          { id: uid(), kind: 'stone', x: x + pre, y: GROUND_Y - 64, width: platW, height: 18 },
+        ],
+        obstacles: [
+          { id: uid(), kind: 'pillar', x: x + pre + platW + gap, y: GROUND_Y - 122, width: 38, height: 122 },
+        ],
+        dews: [
+          { id: uid(), x: x + pre + platW + gap + 19, y: GROUND_Y - 156 },
+        ],
+      };
+    },
+  },
+  {
+    id: 'chasm_airstep',
+    tier: 2,
+    minPips: 2, // Wide chasm demanding ground hop + mid-air step!
+    weight: 1.05,
+    build(x, s) {
+      const pre = Math.round(104 * s);
+      const pitW = Math.round(220 * s);
+      const post = Math.round(132 * s);
+      return {
+        length: pre + pitW + post,
+        pits: [{ id: uid(), x: x + pre, width: pitW }],
+        dews: [
+          { id: uid(), x: x + pre + Math.round(pitW * 0.52), y: GROUND_Y - 92 },
+        ],
+      };
+    },
+  },
+
+  // ================= TIER 3 (320m+): Flow state & mastery =================
+  {
+    id: 'float_stone_canyon',
+    tier: 3,
+    minPips: 2,
+    weight: 1.15,
+    build(x, s) {
+      const pre = Math.round(98 * s);
+      const pitW = Math.round(282 * s);
+      const platX = x + pre + Math.round(94 * s);
+      const platW = Math.round(96 * s);
+      const post = Math.round(128 * s);
+      return {
+        length: pre + pitW + post,
+        pits: [{ id: uid(), x: x + pre, width: pitW }],
+        platforms: [
+          {
+            id: uid(),
+            kind: 'float',
+            x: platX,
+            baseY: GROUND_Y - 56,
+            y: GROUND_Y - 56,
+            width: platW,
+            height: 18,
+            bobAmp: 14,
+            bobSpeed: 2.3,
+            bobPhase: (x * 0.01) % (Math.PI * 2),
+          },
+        ],
+        dews: [
+          { id: uid(), x: platX + Math.round(platW * 0.5), y: GROUND_Y - 104 },
+        ],
+      };
+    },
+  },
+  {
+    id: 'arch_brink_pit',
+    tier: 3,
+    minPips: 1, // Archway over a brink pit: forces single low flat trajectory!
+    weight: 1.25,
+    build(x, s) {
+      const pre = Math.round(104 * s);
+      const pitW = Math.round(134 * s);
+      const post = Math.round(128 * s);
+      return {
+        length: pre + pitW + post,
+        pits: [{ id: uid(), x: x + pre, width: pitW }],
+        obstacles: [
+          { id: uid(), kind: 'arch', x: x + pre - 8, y: GROUND_Y - 226, width: pitW + 16, height: 108 },
+        ],
+      };
+    },
+  },
+  {
+    id: 'rock_stele_gauntlet',
+    tier: 3,
+    minPips: 2,
+    weight: 1.3,
+    build(x, s) {
+      const pre = Math.round(100 * s);
+      const midGap = Math.round(132 * s);
+      const post = Math.round(126 * s);
+      return {
+        length: pre + 32 + midGap + 34 + post,
+        obstacles: [
+          { id: uid(), kind: 'rock', x: x + pre, y: GROUND_Y - 40, width: 32, height: 40 },
+          { id: uid(), kind: 'stele', x: x + pre + 32 + midGap, y: GROUND_Y - 68, width: 34, height: 68 },
+        ],
+      };
+    },
+  },
+  {
+    id: 'split_sky_road',
+    tier: 3,
+    minPips: 2, // High road with 2 stepping stones + bonus dews, or low road dodging 2 rocks
+    weight: 1.2,
+    build(x, s) {
+      const pre = Math.round(92 * s);
+      const p1W = Math.round(92 * s);
+      const gap = Math.round(84 * s);
+      const p2W = Math.round(96 * s);
+      const post = Math.round(124 * s);
+      return {
+        length: pre + p1W + gap + p2W + post,
+        platforms: [
+          { id: uid(), kind: 'stone', x: x + pre, y: GROUND_Y - 64, width: p1W, height: 18 },
+          { id: uid(), kind: 'crumble', x: x + pre + p1W + gap, y: GROUND_Y - 102, width: p2W, height: 18 },
+        ],
+        obstacles: [
+          { id: uid(), kind: 'rock', x: x + pre + Math.round(p1W * 0.55), y: GROUND_Y - 40, width: 32, height: 40 },
+          { id: uid(), kind: 'stele', x: x + pre + p1W + gap + Math.round(p2W * 0.35), y: GROUND_Y - 64, width: 34, height: 64 },
+        ],
+        dews: [
+          { id: uid(), x: x + pre + p1W + gap + Math.round(p2W * 0.5), y: GROUND_Y - 138 },
+        ],
+      };
+    },
+  },
+  {
+    id: 'double_pit_rhythm',
+    tier: 3,
+    minPips: 2,
+    weight: 1.15,
+    build(x, s) {
+      const pre = Math.round(96 * s);
+      const pit1 = Math.round(114 * s);
+      const island = Math.round(108 * s);
+      const pit2 = Math.round(126 * s);
+      const post = Math.round(126 * s);
+      return {
+        length: pre + pit1 + island + pit2 + post,
+        pits: [
+          { id: uid(), x: x + pre, width: pit1 },
+          { id: uid(), x: x + pre + pit1 + island, width: pit2 },
+        ],
+      };
+    },
+  },
+];
+
+/**
+ * Safe Zone Lantern Shrine chunk (安全地帯・回復の灯籠).
+ * Gives players a calm rhythmic breath, restores all jump pips, and marks distance milestones.
+ */
+function buildSafeZoneChunk(x, s, isIntro = false) {
+  const pre = Math.round((isIntro ? 95 : 110) * s);
+  const post = Math.round((isIntro ? 130 : 165) * s);
+  return {
+    id: 'safe_zone',
+    length: pre + post,
+    shrines: [
+      {
+        id: uid(),
+        x: x + pre,
+        y: GROUND_Y,
+        triggered: false,
+        glow: 0,
+      },
+    ],
+  };
+}
+
+/**
+ * Opening sequence for the first ~70m of a run:
+ * Immediately teaches 1-tap hop, pit jump, close-call recovery, and Lantern Safe Zone
+ * without a single modal wall of text!
+ */
+function buildOpeningSequence(startX, showHints = true) {
+  const chunks = [];
+  let cursor = startX;
+
+  // 1. Gentle first low moss rock
+  const rock1X = cursor + 240;
+  chunks.push({
+    id: 'intro_rock',
+    length: 410,
+    obstacles: [
+      { id: uid(), kind: 'rock', x: rock1X, y: GROUND_Y - 38, width: 32, height: 38 },
+    ],
+    hints: showHints
+      ? [
+          {
+            id: uid(),
+            x: rock1X - 46,
+            y: GROUND_Y - 122,
+            text: 'タップで一歩',
+            subtext: 'Space / クリックでも跳べる',
+          },
+        ]
+      : [],
+  });
+  cursor += 410;
+
+  // 2. Clean small pit
+  const pit1X = cursor + 120;
+  chunks.push({
+    id: 'intro_pit',
+    length: 390,
+    pits: [{ id: uid(), x: pit1X, width: 96 }],
+    hints: showHints
+      ? [
+          {
+            id: uid(),
+            x: pit1X - 18,
+            y: GROUND_Y - 122,
+            text: 'ギリギリで跳ぶと…',
+            subtext: '歩数が回復＆ボーナス！',
+          },
+        ]
+      : [],
+  });
+  cursor += 390;
+
+  // 3. First Safe Zone Lantern Shrine
+  const shrineChunk = buildSafeZoneChunk(cursor, 1.0, true);
+  if (showHints) {
+    shrineChunk.hints = [
+      {
+        id: uid(),
+        x: shrineChunk.shrines[0].x,
+        y: GROUND_Y - 134,
+        text: '回復の灯籠',
+        subtext: 'くぐると歩数が全回復',
+      },
+    ];
+  }
+  chunks.push(shrineChunk);
+  cursor += shrineChunk.length;
+
+  return { chunks, nextX: cursor };
+}
+
+/**
+ * Pattern Director: maintains world generation frontier ahead of the player
+ * and guarantees solvability with Safe Zone Lantern Shrines.
+ */
+class PatternDirector {
+  constructor({ rng, maxPips = 3, showHints = true }) {
+    this.rng = rng;
+    this.maxPips = maxPips;
+    this.showHints = showHints;
+    this.frontierX = 0;
+    this.pipsSinceShrine = 0;
+    this.chunksSinceShrine = 0;
+    this.lastPatternId = '';
+    this.initialized = false;
+  }
+
+  /**
+   * Generates chunks until `this.frontierX >= targetX`.
+   * Appends generated entities directly into `world`.
+   */
+  generateUpTo(targetX, world, currentSpeed, baseSpeed) {
+    if (!this.initialized) {
+      this.initialized = true;
+      const intro = buildOpeningSequence(360, this.showHints);
+      for (const c of intro.chunks) {
+        this._commitChunk(c, world);
+      }
+      this.frontierX = intro.nextX;
+      this.pipsSinceShrine = 0;
+      this.chunksSinceShrine = 0;
+    }
+
+    const speedScale = Math.max(1, currentSpeed / baseSpeed);
+
+    while (this.frontierX < targetX) {
+      const distMeters = this.frontierX / PIXELS_PER_METER;
+      const tier = this._getTier(distMeters);
+      // Max pips allowed between shrines: strictly <= maxPips so even Zone mode is always solvable!
+      const shrineBudget = Math.max(2, this.maxPips);
+
+      // Determine candidate patterns that fit remaining shrine budget
+      const remainingBudget = shrineBudget - this.pipsSinceShrine;
+      const candidates = PATTERNS.filter(
+        (p) => p.tier <= tier && p.minPips <= remainingBudget && p.id !== this.lastPatternId
+      );
+
+      // Spawn a Safe Zone Lantern Shrine whenever budget is tight or after 3-4 challenges
+      if (candidates.length === 0 || this.chunksSinceShrine >= 3) {
+        const shrineChunk = buildSafeZoneChunk(this.frontierX, speedScale, false);
+        this._commitChunk(shrineChunk, world);
+        this.frontierX += shrineChunk.length;
+        this.pipsSinceShrine = 0;
+        this.chunksSinceShrine = 0;
+        this.lastPatternId = 'safe_zone';
+        continue;
+      }
+
+      // Weighted random pick (slightly favors higher-tier chunks as distance grows)
+      let totalWeight = 0;
+      const weights = candidates.map((p) => {
+        const tierBoost = p.tier === tier ? 1.35 : 1.0;
+        const w = p.weight * tierBoost;
+        totalWeight += w;
+        return w;
+      });
+
+      let r = this.rng() * totalWeight;
+      let chosen = candidates[candidates.length - 1];
+      for (let i = 0; i < candidates.length; i++) {
+        r -= weights[i];
+        if (r <= 0) {
+          chosen = candidates[i];
+          break;
+        }
+      }
+
+      const built = chosen.build(this.frontierX, speedScale);
+      built.id = chosen.id;
+      this._commitChunk(built, world);
+      this.frontierX += built.length;
+      this.pipsSinceShrine += chosen.minPips;
+      this.chunksSinceShrine += 1;
+      this.lastPatternId = chosen.id;
+    }
+  }
+
+  _getTier(distMeters) {
+    if (distMeters < 55) return 0;
+    if (distMeters < 155) return 1;
+    if (distMeters < 320) return 2;
+    return 3;
+  }
+
+  _commitChunk(chunk, world) {
+    if (chunk.pits) {
+      for (const p of chunk.pits) {
+        world.pits.push({
+          ...p,
+          closeEvaluated: false,
+          landEvaluated: false,
+        });
+      }
+    }
+    if (chunk.obstacles) {
+      for (const o of chunk.obstacles) {
+        world.obstacles.push({
+          ...o,
+          closeEvaluated: false,
+          brinkArmed: false,
+          brinkQuality: null,
+          minClearance: Infinity,
+          passed: false,
+        });
+      }
+    }
+    if (chunk.platforms) {
+      for (const pl of chunk.platforms) {
+        world.platforms.push({
+          ...pl,
+          baseY: pl.baseY ?? pl.y,
+          crumbleState: 'solid', // solid | shaking | fallen
+          crumbleTimer: 0,
+          fallY: 0,
+          fallVy: 0,
+        });
+      }
+    }
+    if (chunk.shrines) {
+      for (const sh of chunk.shrines) {
+        world.shrines.push({ ...sh });
+      }
+    }
+    if (chunk.dews) {
+      for (const d of chunk.dews) {
+        world.dews.push({ ...d, collected: false, phase: this.rng() * Math.PI * 2 });
+      }
+    }
+    if (chunk.hints) {
+      for (const h of chunk.hints) {
+        world.hints.push({ ...h });
+      }
+    }
+  }
+}
+
+// ===== src/game/physics.js =====
+/**
+ * Deterministic 120Hz Physics, Forgiving Hitbox Collision,
+ * Razor-Thin Close-Call ("あと一歩") Detection, and Death Margin Diagnosis.
+ */
+
+
+/**
+ * Checks whether a horizontal span overlaps any open pit.
+ * Returns the pit object if the player's foot center is strictly inside the pit gap
+ * (with tiny 4u edge forgiveness so tiptoeing right on the lip feels heroic!).
+ */
+function getPitUnderFoot(x, pits) {
+  const edgeForgive = 5;
+  for (const pit of pits) {
+    if (x > pit.x + edgeForgive && x < pit.x + pit.width - edgeForgive) {
+      return pit;
+    }
+  }
+  return null;
+}
+
+/**
+ * Computes player's AABB hitbox (feet anchored at (x, y)).
+ */
+function getPlayerHitbox(player) {
+  const hw = PHYSICS.PLAYER_WIDTH * 0.5;
+  return {
+    left: player.x - hw,
+    right: player.x + hw,
+    top: player.y - PHYSICS.PLAYER_HEIGHT,
+    bottom: player.y,
+  };
+}
+
+/**
+ * Checks AABB intersection with subtle forgiveness inset on obstacle edges.
+ */
+function intersectsObstacle(pBox, obs) {
+  const insetX = obs.kind === 'arch' ? 4 : 3.5;
+  const insetY = obs.kind === 'arch' ? 3 : 3.5;
+  const oLeft = obs.x + insetX;
+  const oRight = obs.x + obs.width - insetX;
+  const oTop = obs.y + insetY;
+  const oBottom = obs.y + obs.height - insetY;
+
+  return (
+    pBox.right > oLeft &&
+    pBox.left < oRight &&
+    pBox.bottom > oTop &&
+    pBox.top < oBottom
+  );
+}
+
+/**
+ * Evaluates whether a jump pressed at the current moment qualifies as a
+ * Brink Hop (直前ジャンプ) or Cliff Edge Hop (崖っぷちジャンプ).
+ */
+function evaluateBrinkOnJump(player, world, isCoyote) {
+  const result = { triggered: false, quality: null, reason: null, targetX: player.x, targetY: player.y };
+
+  // 1. Check Cliff Edge Hop (pit immediately ahead OR jumped during coyote time!)
+  for (const pit of world.pits) {
+    if (pit.closeEvaluated) continue;
+    const distToPitEdge = pit.x - player.x;
+    if (isCoyote && Math.abs(distToPitEdge) < 42) {
+      pit.closeEvaluated = true;
+      return {
+        triggered: true,
+        quality: 'perfect',
+        reason: 'cliff_perfect',
+        targetX: pit.x,
+        targetY: GROUND_Y,
+      };
+    }
+    if (distToPitEdge >= -8 && distToPitEdge <= PHYSICS.CLOSE_PIT_EDGE_DIST) {
+      pit.closeEvaluated = true;
+      const isPerfect = distToPitEdge <= PHYSICS.PERFECT_PIT_EDGE_DIST;
+      return {
+        triggered: true,
+        quality: isPerfect ? 'perfect' : 'close',
+        reason: isPerfect ? 'cliff_perfect' : 'cliff_close',
+        targetX: pit.x,
+        targetY: GROUND_Y,
+      };
+    }
+  }
+
+  // 2. Check Ground Obstacle Brink Hop (arm the obstacle; reward triggers immediately on launch
+  // if we want instant tactile gratification, OR verify safe clearance?
+  // Wait: instant launch flash feels AMAZING — and if you actually hit it anyway, you die so it doesn't matter!
+  // Wait: to avoid rewarding a doomed jump into a rock, check if obstacle is a jumpable rock/stele/pillar ahead!)
+  const pRight = player.x + PHYSICS.PLAYER_WIDTH * 0.5;
+  for (const obs of world.obstacles) {
+    if (obs.closeEvaluated || obs.kind === 'arch') continue;
+    const distToFront = obs.x - pRight;
+    // Must be approaching ground-level obstacle closely
+    if (distToFront >= -4 && distToFront <= PHYSICS.CLOSE_BRINK_DIST && player.y >= obs.y) {
+      // Arm it so once the player clears it (or rises cleanly above), or immediately on crisp brink!
+      // Actually: arming AND firing as soon as player clears its leading X guarantees zero false positives on death!
+      obs.brinkArmed = true;
+      obs.brinkQuality = distToFront <= PHYSICS.PERFECT_BRINK_DIST ? 'perfect' : 'close';
+      obs.brinkJumpX = player.x;
+      break;
+    }
+  }
+
+  return result;
+}
+
+/**
+ * Generates an empathetic, specific Japanese failure diagnosis ("あと○cm…!")
+ * that feeds the "just one more try!" urge.
+ */
+function diagnoseDeath(cause, player, world, hitObstacle, emptyTapRecent) {
+  if (emptyTapRecent) {
+    return {
+      headline: '歩数が足りなかった…！',
+      detail: 'あと一歩を温存できていれば超えられた',
+      marginCm: null,
+    };
+  }
+
+  if (cause === 'pit') {
+    // Find nearest pit to measure how close they were to landing safely on the far ledge!
+    let bestPit = null;
+    let minD = Infinity;
+    for (const pit of world.pits) {
+      const center = pit.x + pit.width * 0.5;
+      const d = Math.abs(player.x - center);
+      if (d < minD) {
+        minD = d;
+        bestPit = pit;
+      }
+    }
+    if (bestPit) {
+      const farEdge = bestPit.x + bestPit.width;
+      const gapUnits = Math.max(2, Math.round(farEdge - player.x));
+      const cm = Math.max(3, Math.round(gapUnits * 1.4));
+      if (gapUnits < 52) {
+        return {
+          headline: `あと ${cm}cm 届かなかった…！`,
+          detail: '本当にあと一歩！崖ギリギリで跳べば届く',
+          marginCm: cm,
+        };
+      }
+      return {
+        headline: '谷底へまっさかさま！',
+        detail: '空中でさらにもう一歩跳ぶのも手',
+        marginCm: cm,
+      };
+    }
+  }
+
+  if (cause === 'obstacle' && hitObstacle) {
+    if (hitObstacle.kind === 'arch') {
+      const overUnits = Math.max(2, Math.round((hitObstacle.y + hitObstacle.height) - (player.y - PHYSICS.PLAYER_HEIGHT)));
+      const cm = Math.max(2, Math.round(overUnits * 1.3));
+      return {
+        headline: `頭上が ${cm}cm 高すぎた…！`,
+        detail: '古木の門は低い一歩でくぐり抜けよう',
+        marginCm: cm,
+      };
+    }
+    const shortHeight = Math.max(2, Math.round(player.y - hitObstacle.y));
+    const cm = Math.max(2, Math.round(shortHeight * 1.3));
+    if (shortHeight <= 24) {
+      return {
+        headline: `あと ${cm}cm 高ければ…！`,
+        detail: '紙一重！ほんの少し早く跳べば越えられた',
+        marginCm: cm,
+      };
+    }
+    if (hitObstacle.kind === 'pillar') {
+      return {
+        headline: '高い石柱に激突！',
+        detail: '空中でもう一歩（二歩跳び）で越えよう',
+        marginCm: cm,
+      };
+    }
+    return {
+      headline: `あと ${cm}cm で回避できた！`,
+      detail: 'リズムを掴んで次こそギリギリ回避',
+      marginCm: cm,
+    };
+  }
+
+  return {
+    headline: 'あと一歩及ばず…！',
+    detail: 'すぐに再挑戦しよう',
+    marginCm: null,
+  };
+}
+
+/**
+ * Advances simulation by a single fixed timestep `dt` (1/120s).
+ * Emits structured events into `events` array so audio & renderer remain cleanly decoupled.
+ */
+function stepPhysics(sim, dt, events) {
+  const { player, world, mode } = sim;
+
+  if (sim.phase !== 'playing') return;
+
+  // Update elapsed time
+  sim.elapsed += dt;
+  const distMeters = Math.max(0, (player.x - sim.startX) / PIXELS_PER_METER);
+  sim.distanceMeters = distMeters;
+
+  // Combo decay timer
+  if (sim.combo > 0) {
+    sim.comboTimer -= dt;
+    if (sim.comboTimer <= 0) {
+      sim.combo = 0;
+      sim.comboTimer = 0;
+    }
+  }
+
+  // Track recent empty-pip tap for empathetic death diagnosis
+  if (player.emptyTapTimer > 0) {
+    player.emptyTapTimer = Math.max(0, player.emptyTapTimer - dt);
+  }
+
+  // Update dynamic platforms (bobbing floating stones & crumbling slabs)
+  for (const pl of world.platforms) {
+    if (pl.kind === 'float') {
+      pl.prevY = pl.y;
+      pl.y = pl.baseY + Math.sin(sim.elapsed * pl.bobSpeed + pl.bobPhase) * pl.bobAmp;
+    } else if (pl.kind === 'crumble') {
+      if (pl.crumbleState === 'shaking') {
+        pl.crumbleTimer += dt;
+        if (pl.crumbleTimer >= 0.36) {
+          pl.crumbleState = 'fallen';
+          pl.fallVy = 90;
+          events.push({ type: 'crumble_break', x: pl.x + pl.width * 0.5, y: pl.y });
+        }
+      } else if (pl.crumbleState === 'fallen') {
+        pl.fallVy += 1100 * dt;
+        pl.fallY += pl.fallVy * dt;
+      }
+    }
+  }
+
+  // Horizontal speed progression
+  const speed = getSpeedAtDistance(distMeters);
+  player.vx = speed;
+
+  // Input timers
+  if (player.jumpBuffer > 0) player.jumpBuffer = Math.max(0, player.jumpBuffer - dt);
+  if (player.grounded) {
+    player.coyoteTimer = PHYSICS.COYOTE_TIME;
+    player.airJumpsUsed = 0;
+  } else if (player.coyoteTimer > 0) {
+    player.coyoteTimer = Math.max(0, player.coyoteTimer - dt);
+  }
+
+  // Jump Resource passive recharge (if enabled by current mode)
+  if (sim.pips < mode.maxPips && Number.isFinite(mode.rechargeSeconds)) {
+    const canRecharge = mode.rechargeInAir || player.grounded;
+    if (canRecharge) {
+      sim.rechargeProgress += dt / mode.rechargeSeconds;
+      if (sim.rechargeProgress >= 1) {
+        sim.rechargeProgress -= 1;
+        sim.pips = Math.min(mode.maxPips, sim.pips + 1);
+        events.push({ type: 'pip_recharged', pips: sim.pips });
+        if (sim.pips >= mode.maxPips) sim.rechargeProgress = 0;
+      }
+    }
+  } else {
+    sim.rechargeProgress = 0;
+  }
+
+  // Execute buffered jump if available!
+  if (player.jumpBuffer > 0) {
+    const canGroundJump = player.grounded || player.coyoteTimer > 0;
+    const isAirStep = !canGroundJump;
+
+    if (sim.pips > 0) {
+      const wasCoyote = !player.grounded && player.coyoteTimer > 0;
+      sim.pips -= 1;
+      player.jumpBuffer = 0;
+      player.grounded = false;
+      player.coyoteTimer = 0;
+      player.vy = isAirStep ? PHYSICS.AIR_JUMP_VY : PHYSICS.JUMP_VY;
+      player.onPlatform = null;
+      if (isAirStep) player.airJumpsUsed += 1;
+
+      // Visual spring stretch
+      player.scaleX = 0.72;
+      player.scaleY = 1.32;
+      player.jumpsMade += 1;
+
+      events.push({
+        type: 'jump',
+        isAirStep,
+        x: player.x,
+        y: player.y,
+        pipsLeft: sim.pips,
+      });
+
+      // Evaluate Brink / Cliff Edge close call on ground/coyote jumps
+      if (!isAirStep) {
+        const brink = evaluateBrinkOnJump(player, world, wasCoyote);
+        if (brink.triggered) {
+          triggerCloseCall(sim, brink.quality, brink.reason, brink.targetX, brink.targetY, events);
+        }
+      }
+    } else if (player.emptyTapNotified === false) {
+      // Player tapped with 0 pips -> immediate tactile feedback!
+      player.emptyTapNotified = true;
+      player.emptyTapTimer = 0.45;
+      events.push({ type: 'jump_empty', x: player.x, y: player.y });
+    }
+  }
+
+  // Integrate horizontal & vertical motion with asymmetric gravity
+  const prevX = player.x;
+  const prevY = player.y;
+  player.x += player.vx * dt;
+
+  if (!player.grounded) {
+    let g = PHYSICS.GRAVITY_UP;
+    if (Math.abs(player.vy) <= PHYSICS.APEX_VY_THRESHOLD) {
+      g = PHYSICS.GRAVITY_APEX;
+    } else if (player.vy > PHYSICS.APEX_VY_THRESHOLD) {
+      g = PHYSICS.GRAVITY_DOWN;
+    }
+    player.vy = Math.min(PHYSICS.MAX_FALL_VY, player.vy + g * dt);
+    player.y += player.vy * dt;
+  }
+
+  // Resolve landing & ground/platform support
+  const wasGrounded = player.grounded;
+  let landedNow = false;
+  let supported = false;
+
+  // 1. Check one-way top landing on platforms
+  if (player.vy >= 0) {
+    const pHalf = PHYSICS.PLAYER_WIDTH * 0.45;
+    for (const pl of world.platforms) {
+      if (pl.crumbleState === 'fallen') continue;
+      const withinX = player.x + pHalf > pl.x + 2 && player.x - pHalf < pl.x + pl.width - 2;
+      const topY = pl.y;
+      if (withinX) {
+        const prevFoot = player.onPlatform === pl ? topY : prevY;
+        if ((player.onPlatform === pl && Math.abs(player.y - topY) <= 10) ||
+            (prevFoot <= topY + 6 && player.y >= topY - 2)) {
+          player.y = topY;
+          player.vy = 0;
+          supported = true;
+          if (!wasGrounded) landedNow = true;
+          player.onPlatform = pl;
+          if (pl.kind === 'crumble' && pl.crumbleState === 'solid') {
+            pl.crumbleState = 'shaking';
+            events.push({ type: 'crumble_shake', x: pl.x + pl.width * 0.5, y: pl.y });
+          }
+          break;
+        }
+      }
+    }
+  }
+
+  // 2. Check main ground (when not over a pit)
+  if (!supported) {
+    player.onPlatform = null;
+    const pit = getPitUnderFoot(player.x, world.pits);
+    if (!pit && prevY <= GROUND_Y + 8 && player.y >= GROUND_Y) {
+      player.y = GROUND_Y;
+      player.vy = 0;
+      supported = true;
+      if (!wasGrounded) {
+        landedNow = true;
+        // Check razor-thin far-edge pit landing!
+        for (const pt of world.pits) {
+          if (pt.closeEvaluated || pt.landEvaluated) continue;
+          const farEdge = pt.x + pt.width;
+          const distPastEdge = player.x - farEdge;
+          if (distPastEdge >= -5 && distPastEdge <= PHYSICS.CLOSE_LAND_MARGIN) {
+            pt.landEvaluated = true;
+            pt.closeEvaluated = true;
+            triggerCloseCall(sim, 'close', 'cliff_land', farEdge, GROUND_Y, events);
+          }
+        }
+      }
+    }
+  }
+
+  player.grounded = supported;
+  if (landedNow) {
+    player.scaleX = 1.32;
+    player.scaleY = 0.72;
+    events.push({ type: 'land', x: player.x, y: player.y });
+  }
+
+  // Step dust & footstep audio cadence while grounded
+  if (player.grounded) {
+    player.runCycle += dt * (speed / 24);
+    player.stepTimer += dt * (speed / 256);
+    if (player.stepTimer >= 0.24) {
+      player.stepTimer -= 0.24;
+      events.push({ type: 'footstep', x: player.x, y: player.y });
+    }
+  } else {
+    player.runCycle += dt * 4;
+  }
+
+  // Smooth spring recovery for squash & stretch
+  player.scaleX += (1 - player.scaleX) * Math.min(1, dt * 14);
+  player.scaleY += (1 - player.scaleY) * Math.min(1, dt * 14);
+
+  // Check Safe Zone Lantern Shrines (安全地帯)
+  for (const sh of world.shrines) {
+    if (!sh.triggered && player.x >= sh.x - 16) {
+      sh.triggered = true;
+      const recovered = mode.safeZoneRefill ? Math.max(0, mode.maxPips - sim.pips) : 0;
+      if (mode.safeZoneRefill) {
+        sim.pips = mode.maxPips;
+        sim.rechargeProgress = 0;
+      }
+      sim.shrinesPassed += 1;
+      events.push({
+        type: 'shrine',
+        x: sh.x,
+        y: sh.y - 44,
+        recovered,
+        distanceMeters: Math.floor(distMeters),
+      });
+    }
+    if (sh.triggered && sh.glow < 1) {
+      sh.glow = Math.min(1, sh.glow + dt * 3.5);
+    }
+  }
+
+  // Check Step Dewdrops (歩み露)
+  const pBox = getPlayerHitbox(player);
+  const pCenterX = player.x;
+  const pCenterY = player.y - PHYSICS.PLAYER_HEIGHT * 0.5;
+  for (const dew of world.dews) {
+    if (dew.collected) continue;
+    const dx = pCenterX - dew.x;
+    const dy = pCenterY - dew.y;
+    if (dx * dx + dy * dy <= 28 * 28) {
+      dew.collected = true;
+      sim.bonusScore += 100;
+      let pipGained = false;
+      if (mode.id !== 'zone' && sim.pips < mode.maxPips) {
+        sim.pips += 1;
+        pipGained = true;
+        if (sim.pips >= mode.maxPips) sim.rechargeProgress = 0;
+      }
+      events.push({ type: 'dew', x: dew.x, y: dew.y, pipGained });
+    }
+  }
+
+  // Check Obstacle Collisions & Grazing Close-Calls!
+  for (const obs of world.obstacles) {
+    if (intersectsObstacle(pBox, obs)) {
+      const diagnosis = diagnoseDeath('obstacle', player, world, obs, player.emptyTapTimer > 0);
+      killPlayer(sim, 'obstacle', diagnosis, obs, events);
+      return;
+    }
+
+    // Track airborne vertical skim clearance while overlapping obstacle horizontally
+    const horizOverlap = pBox.right > obs.x - 4 && pBox.left < obs.x + obs.width + 4;
+    if (horizOverlap && !obs.closeEvaluated) {
+      if (obs.kind === 'arch') {
+        const clearance = pBox.top - (obs.y + obs.height);
+        if (clearance >= 0 && clearance < obs.minClearance) {
+          obs.minClearance = clearance;
+        }
+      } else {
+        const clearance = obs.y - pBox.bottom;
+        if (clearance >= 0 && clearance < obs.minClearance) {
+          obs.minClearance = clearance;
+        }
+      }
+
+      // If Brink Hop was armed and player safely cleared the front lip without dying, FIRE IT NOW!
+      if (obs.brinkArmed && (pBox.left >= obs.x - 2 || (pBox.right >= obs.x + 8 && pBox.bottom <= obs.y))) {
+        obs.closeEvaluated = true;
+        triggerCloseCall(
+          sim,
+          obs.brinkQuality,
+          obs.brinkQuality === 'perfect' ? 'brink_perfect' : 'brink_close',
+          obs.x,
+          obs.y,
+          events
+        );
+      }
+    }
+
+    // Once player cleanly passes the obstacle's trailing edge, award Graze Close-Call if razor close!
+    if (!obs.passed && pBox.left > obs.x + obs.width + 2) {
+      obs.passed = true;
+      if (!obs.closeEvaluated) {
+        if (obs.brinkArmed) {
+          obs.closeEvaluated = true;
+          triggerCloseCall(
+            sim,
+            obs.brinkQuality,
+            obs.brinkQuality === 'perfect' ? 'brink_perfect' : 'brink_close',
+            obs.x + obs.width * 0.5,
+            obs.y,
+            events
+          );
+        } else if (obs.minClearance <= PHYSICS.CLOSE_GRAZE_MARGIN) {
+          obs.closeEvaluated = true;
+          const isPerfect = obs.minClearance <= 8;
+          triggerCloseCall(
+            sim,
+            isPerfect ? 'perfect' : 'close',
+            obs.kind === 'arch' ? 'arch_graze' : 'graze',
+            obs.x + obs.width * 0.5,
+            obs.kind === 'arch' ? obs.y + obs.height : obs.y,
+            events
+          );
+        }
+      }
+    }
+  }
+
+  // Check falling into a pit
+  if (player.y > GROUND_Y + 96) {
+    const diagnosis = diagnoseDeath('pit', player, world, null, player.emptyTapTimer > 0);
+    killPlayer(sim, 'pit', diagnosis, null, events);
+    return;
+  }
+
+  // Check passing Personal Best monument mid-run!
+  if (sim.bestDistanceAtStart >= 25 && !sim.passedBestFlag && distMeters >= sim.bestDistanceAtStart) {
+    sim.passedBestFlag = true;
+    events.push({ type: 'new_best_passed', x: player.x, y: player.y - 40, meters: Math.floor(distMeters) });
+  }
+
+  // Record ghost sample every 16 world units
+  if (player.x - sim.lastGhostSampleX >= 16 && sim.currentGhost.length < 4000) {
+    sim.lastGhostSampleX = player.x;
+    sim.currentGhost.push([Math.round(player.x - sim.startX), Math.round(player.y)]);
+  }
+
+  // Update score = distance * 10 + bonusScore
+  sim.score = Math.floor(distMeters * 10) + sim.bonusScore;
+
+  // Prune far-behind entities to keep memory O(1) on infinite runs
+  if (Math.floor(prevX / 400) !== Math.floor(player.x / 400)) {
+    const cullX = player.x - 650;
+    world.pits = world.pits.filter((p) => p.x + p.width > cullX);
+    world.obstacles = world.obstacles.filter((o) => o.x + o.width > cullX);
+    world.platforms = world.platforms.filter((p) => p.x + p.width > cullX);
+    world.shrines = world.shrines.filter((s) => s.x > cullX);
+    world.dews = world.dews.filter((d) => d.x > cullX);
+    world.hints = world.hints.filter((h) => h.x > cullX - 200);
+  }
+}
+
+function triggerCloseCall(sim, quality, reason, fxX, fxY, events) {
+  sim.combo = Math.min(PHYSICS.MAX_COMBO, sim.combo + 1);
+  sim.comboTimer = PHYSICS.COMBO_WINDOW;
+  sim.closeCalls += 1;
+  if (quality === 'perfect') sim.perfectCloseCalls += 1;
+  if (sim.combo > sim.maxCombo) sim.maxCombo = sim.combo;
+
+  const basePts = quality === 'perfect' ? 220 : 120;
+  let points = basePts * sim.combo;
+
+  let refundedPip = false;
+  let fullPipBonus = false;
+  if (sim.mode.closeCallRefund) {
+    if (sim.pips < sim.mode.maxPips) {
+      sim.pips += 1;
+      refundedPip = true;
+      if (sim.pips >= sim.mode.maxPips) sim.rechargeProgress = 0;
+    } else {
+      fullPipBonus = true;
+      points += 80;
+    }
+  }
+
+  sim.bonusScore += points;
+
+  const labels = {
+    cliff_perfect: '崖っぷち神一歩!!',
+    cliff_close: 'あと一歩！',
+    cliff_land: 'ギリギリ着地！',
+    brink_perfect: '神一歩!!',
+    brink_close: 'あと一歩！',
+    arch_graze: '紙一重くぐり！',
+    graze: '紙一重！',
+  };
+
+  events.push({
+    type: 'close_call',
+    quality,
+    reason,
+    label: labels[reason] || 'あと一歩！',
+    combo: sim.combo,
+    points,
+    refundedPip,
+    fullPipBonus,
+    x: fxX,
+    y: fxY,
+    playerX: sim.player.x,
+    playerY: sim.player.y,
+  });
+}
+
+function killPlayer(sim, cause, diagnosis, hitObstacle, events) {
+  sim.phase = 'gameover';
+  sim.deathCause = cause;
+  sim.deathDiagnosis = diagnosis;
+  sim.deathTimer = 0;
+  sim.score = Math.floor(sim.distanceMeters * 10) + sim.bonusScore;
+  events.push({
+    type: 'death',
+    cause,
+    diagnosis,
+    x: sim.player.x,
+    y: sim.player.y,
+    hitObstacle,
+  });
+}
+
+// ===== src/game/state.js =====
+/**
+ * Complete game state manager: run lifecycle, persistence (best scores/distances per GDD mode,
+ * lifetime stats, unlockable skins, best-run ghost replay), visual juice state (particles,
+ * floating calligraphy callouts, hit-stop, camera zoom/shake, Verlet scarf, orbiting jump orbs).
+ */
+
+
+
+
+const STORAGE_KEY = 'ato_ippo_save_v1';
+
+function createDefaultSave() {
+  return {
+    selectedModeId: DEFAULT_MODE_ID,
+    selectedSkinId: 'kokemaru',
+    muted: false,
+    bgmEnabled: true,
+    ghostEnabled: true,
+    modes: {
+      hybrid: { bestDistance: 0, bestScore: 0, bestGhost: [] },
+      count: { bestDistance: 0, bestScore: 0, bestGhost: [] },
+      timer: { bestDistance: 0, bestScore: 0, bestGhost: [] },
+      zone: { bestDistance: 0, bestScore: 0, bestGhost: [] },
+    },
+    stats: {
+      runs: 0,
+      bestDistance: 0,
+      bestScore: 0,
+      totalDistance: 0,
+      totalCloseCalls: 0,
+      bestRunCloseCalls: 0,
+      maxCombo: 0,
+    },
+    unlockedSkins: ['kokemaru'],
+  };
+}
+
+function loadSave(storage = typeof localStorage !== 'undefined' ? localStorage : null) {
+  const base = createDefaultSave();
+  if (!storage) return base;
+  try {
+    const raw = storage.getItem(STORAGE_KEY);
+    if (!raw) return base;
+    const parsed = JSON.parse(raw);
+    return {
+      ...base,
+      ...parsed,
+      modes: { ...base.modes, ...(parsed.modes || {}) },
+      stats: { ...base.stats, ...(parsed.stats || {}) },
+      unlockedSkins: Array.isArray(parsed.unlockedSkins) ? parsed.unlockedSkins : base.unlockedSkins,
+    };
+  } catch {
+    return base;
+  }
+}
+
+function persistSave(save, storage = typeof localStorage !== 'undefined' ? localStorage : null) {
+  if (!storage) return;
+  try {
+    storage.setItem(STORAGE_KEY, JSON.stringify(save));
+  } catch {
+    // Ignore storage quota or private-mode errors gracefully
+  }
+}
+
+class GameEngine {
+  constructor({ storage, onEvent } = {}) {
+    this.storage = storage !== undefined ? storage : (typeof localStorage !== 'undefined' ? localStorage : null);
+    this.save = loadSave(this.storage);
+    this.onEvent = onEvent || (() => {});
+
+    this.accumulator = 0;
+    this.hitStopTimer = 0;
+    this.timeScale = 1;
+    this.idleTime = 0;
+
+    // Visual juice channels
+    this.camera = {
+      x: 0,
+      y: 0,
+      shake: 0,
+      zoom: 1,
+      targetZoom: 1,
+      flashAlpha: 0,
+      flashColor: '#FFF5DA',
+      pipShake: 0,
+    };
+
+    this.particles = [];
+    this.callouts = [];
+    this.slashEffects = [];
+    this.pipSparks = [];
+    this.scarf = [];
+    this.orbs = [];
+
+    this.lastRunSummary = null;
+    this.newlyUnlockedSkins = [];
+
+    this._initSimulation('title');
+  }
+
+  get mode() {
+    return RESOURCE_MODES[this.save.selectedModeId] || RESOURCE_MODES[DEFAULT_MODE_ID];
+  }
+
+  get skin() {
+    return SKINS.find((s) => s.id === this.save.selectedSkinId) || SKINS[0];
+  }
+
+  get modeRecord() {
+    const id = this.mode.id;
+    if (!this.save.modes[id]) {
+      this.save.modes[id] = { bestDistance: 0, bestScore: 0, bestGhost: [] };
+    }
+    return this.save.modes[id];
+  }
+
+  setMode(modeId) {
+    if (!RESOURCE_MODES[modeId]) return;
+    this.save.selectedModeId = modeId;
+    persistSave(this.save, this.storage);
+    if (this.sim.phase === 'title') {
+      this._initSimulation('title');
+    }
+  }
+
+  setSkin(skinId) {
+    if (!this.save.unlockedSkins.includes(skinId)) return;
+    this.save.selectedSkinId = skinId;
+    persistSave(this.save, this.storage);
+  }
+
+  toggleMute() {
+    this.save.muted = !this.save.muted;
+    persistSave(this.save, this.storage);
+    return this.save.muted;
+  }
+
+  toggleBgm() {
+    this.save.bgmEnabled = !this.save.bgmEnabled;
+    persistSave(this.save, this.storage);
+    return this.save.bgmEnabled;
+  }
+
+  toggleGhost() {
+    this.save.ghostEnabled = !this.save.ghostEnabled;
+    persistSave(this.save, this.storage);
+    return this.save.ghostEnabled;
+  }
+
+  _initSimulation(phase = 'playing', seed = Date.now()) {
+    resetEntityIds();
+    const mode = this.mode;
+    const startX = 120;
+    const rng = createRng(seed);
+    const showHints = this.save.stats.runs < 3;
+
+    this.director = new PatternDirector({
+      rng,
+      maxPips: mode.maxPips,
+      showHints,
+    });
+
+    const record = this.modeRecord;
+
+    this.sim = {
+      phase, // 'title' | 'playing' | 'paused' | 'gameover'
+      mode,
+      startX,
+      elapsed: 0,
+      distanceMeters: 0,
+      score: 0,
+      bonusScore: 0,
+      pips: mode.maxPips,
+      rechargeProgress: 0,
+      combo: 0,
+      comboTimer: 0,
+      maxCombo: 0,
+      closeCalls: 0,
+      perfectCloseCalls: 0,
+      shrinesPassed: 0,
+      deathCause: null,
+      deathDiagnosis: null,
+      deathTimer: 0,
+      bestDistanceAtStart: record.bestDistance || 0,
+      passedBestFlag: false,
+      bestGhost: Array.isArray(record.bestGhost) ? record.bestGhost : [],
+      currentGhost: [[0, GROUND_Y]],
+      lastGhostSampleX: startX,
+      player: {
+        x: startX,
+        y: GROUND_Y,
+        vx: PHYSICS.BASE_SPEED,
+        vy: 0,
+        grounded: true,
+        onPlatform: null,
+        coyoteTimer: PHYSICS.COYOTE_TIME,
+        jumpBuffer: 0,
+        airJumpsUsed: 0,
+        emptyTapNotified: false,
+        emptyTapTimer: 0,
+        jumpsMade: 0,
+        scaleX: 1,
+        scaleY: 1,
+        runCycle: 0,
+        stepTimer: 0,
+        blinkTimer: 2.2,
+        blinking: false,
+        lookAngle: 0,
+      },
+      world: {
+        pits: [],
+        obstacles: [],
+        platforms: [],
+        shrines: [],
+        dews: [],
+        hints: [],
+      },
+    };
+
+    // Pre-generate world ahead (keep Title screen serene with scenic Lantern Shrines only!)
+    if (phase === 'title') {
+      for (let sx = 240; sx <= 6000; sx += 360) {
+        this.sim.world.shrines.push({ id: sx, x: sx, y: GROUND_Y, triggered: true, glow: 0.72 });
+      }
+    } else {
+      this.director.generateUpTo(startX + 1800, this.sim.world, PHYSICS.BASE_SPEED, PHYSICS.BASE_SPEED);
+    }
+
+    // Initialize Verlet-like ribbon scarf nodes behind creature
+    this.scarf = [];
+    for (let i = 0; i < 10; i++) {
+      this.scarf.push({ x: startX - i * 4.5, y: GROUND_Y - 14 });
+    }
+
+    // Initialize orbiting jump-pip spirit fireflies
+    this.orbs = [];
+    for (let i = 0; i < mode.maxPips; i++) {
+      this.orbs.push({
+        x: startX - 24 - i * 12,
+        y: GROUND_Y - 26,
+        alpha: 1,
+        scale: 1,
+      });
+    }
+
+    this.particles = [];
+    this.callouts = [];
+    this.slashEffects = [];
+    this.pipSparks = [];
+    this.hitStopTimer = 0;
+    this.camera.x = startX;
+    this.camera.shake = 0;
+    this.camera.zoom = 1;
+    this.camera.targetZoom = 1;
+    this.camera.flashAlpha = 0;
+    this.camera.pipShake = 0;
+    this.accumulator = 0;
+  }
+
+  startRun(seed = Date.now()) {
+    this.newlyUnlockedSkins = [];
+    this.lastRunSummary = null;
+    this._initSimulation('playing', seed);
+    this.onEvent({ type: 'run_start', mode: this.mode });
+  }
+
+  returnToTitle() {
+    this._initSimulation('title');
+    this.onEvent({ type: 'return_title' });
+  }
+
+  togglePause() {
+    if (this.sim.phase === 'playing') {
+      this.sim.phase = 'paused';
+      this.onEvent({ type: 'pause', paused: true });
+    } else if (this.sim.phase === 'paused') {
+      this.sim.phase = 'playing';
+      this.onEvent({ type: 'pause', paused: false });
+    }
+  }
+
+  /**
+   * Single-button primary action: Tap / Click / Space / Up.
+   */
+  triggerTap() {
+    if (this.sim.phase === 'playing') {
+      this.sim.player.jumpBuffer = PHYSICS.JUMP_BUFFER;
+      this.sim.player.emptyTapNotified = false;
+      return true;
+    }
+    if (this.sim.phase === 'gameover' && this.sim.deathTimer >= 0.28) {
+      this.startRun();
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Advances simulation + visual FX by frame delta `rawDt` (seconds).
+   */
+  update(rawDt) {
+    const dt = Math.min(rawDt, 0.05);
+    this.idleTime += dt;
+
+    // Title scenic autonomous gentle run along mossy terrace
+    if (this.sim.phase === 'title') {
+      const p = this.sim.player;
+      p.x += 92 * dt;
+      p.runCycle += dt * 5.2;
+      this.camera.x = p.x;
+      const shrines = this.sim.world.shrines;
+      const lastShrineX = shrines.length ? shrines[shrines.length - 1].x : p.x;
+      if (lastShrineX < p.x + 1400) {
+        shrines.push({ id: lastShrineX + 360, x: lastShrineX + 360, y: GROUND_Y, triggered: true, glow: 0.72 });
+      }
+      if (shrines.length > 16) shrines.shift();
+      this._updateScarf(dt, 92);
+      this._updateOrbs(dt);
+      this._updateAmbientParticles(dt);
+      this._updateBlink(dt);
+      return;
+    }
+
+    if (this.sim.phase === 'paused') {
+      return;
+    }
+
+    // Handle juicy micro hit-stop (crisp slow-motion freeze on ギリギリ or death)
+    let simDt = dt;
+    if (this.hitStopTimer > 0) {
+      this.hitStopTimer = Math.max(0, this.hitStopTimer - dt);
+      simDt = dt * 0.07;
+    }
+
+    // Fixed-timestep physics loop
+    if (this.sim.phase === 'playing') {
+      this.accumulator += simDt;
+      const frameEvents = [];
+      let guard = 0;
+      while (this.accumulator >= FIXED_DT && guard < 12) {
+        this.accumulator -= FIXED_DT;
+        stepPhysics(this.sim, FIXED_DT, frameEvents);
+        if (this.sim.phase !== 'playing') break;
+        guard++;
+      }
+
+      // Generate world smoothly ahead of player
+      const speed = getSpeedAtDistance(this.sim.distanceMeters);
+      this.director.generateUpTo(this.sim.player.x + 1700, this.sim.world, speed, PHYSICS.BASE_SPEED);
+
+      // Process all simulation events into particles, camera juice, save updates, and audio callbacks
+      for (const ev of frameEvents) {
+        this._handleSimEvent(ev);
+        this.onEvent(ev);
+      }
+    } else if (this.sim.phase === 'gameover') {
+      this.sim.deathTimer += dt;
+    }
+
+    // Update camera smoothly
+    this.camera.x += (this.sim.player.x - this.camera.x) * Math.min(1, dt * 18);
+    this.camera.zoom += (this.camera.targetZoom - this.camera.zoom) * Math.min(1, dt * 10);
+    this.camera.targetZoom += (1 - this.camera.targetZoom) * Math.min(1, dt * 6.5);
+    if (this.camera.shake > 0) this.camera.shake = Math.max(0, this.camera.shake - dt * 28);
+    if (this.camera.flashAlpha > 0) this.camera.flashAlpha = Math.max(0, this.camera.flashAlpha - dt * 2.8);
+    if (this.camera.pipShake > 0) this.camera.pipShake = Math.max(0, this.camera.pipShake - dt * 5);
+
+    this._updateScarf(dt, this.sim.player.vx);
+    this._updateOrbs(dt);
+    this._updateParticles(dt);
+    this._updateAmbientParticles(dt);
+    this._updateCallouts(dt);
+    this._updateSlashEffects(dt);
+    this._updatePipSparks(dt);
+    this._updateBlink(dt);
+  }
+
+  _handleSimEvent(ev) {
+    const skin = this.skin;
+    switch (ev.type) {
+      case 'jump': {
+        // Dust puff or mid-air spirit ring!
+        if (ev.isAirStep) {
+          this.slashEffects.push({
+            kind: 'air_ring',
+            x: ev.x,
+            y: ev.y + 2,
+            life: 0,
+            maxLife: 0.34,
+            color: skin.glowColor,
+          });
+          for (let i = 0; i < 10; i++) {
+            const ang = (i / 10) * Math.PI * 2;
+            this.particles.push({
+              x: ev.x + Math.cos(ang) * 8,
+              y: ev.y,
+              vx: Math.cos(ang) * (55 + Math.random() * 45) - 40,
+              vy: Math.sin(ang) * 28 + 30,
+              size: 2.5 + Math.random() * 2.5,
+              life: 0,
+              maxLife: 0.35 + Math.random() * 0.2,
+              color: skin.glowColor,
+              glow: true,
+              gravity: 120,
+            });
+          }
+        } else {
+          for (let i = 0; i < 9; i++) {
+            this.particles.push({
+              x: ev.x + (Math.random() - 0.5) * 14,
+              y: ev.y - 2,
+              vx: -50 - Math.random() * 90 + (Math.random() - 0.5) * 40,
+              vy: -15 - Math.random() * 65,
+              size: 3 + Math.random() * 3.5,
+              life: 0,
+              maxLife: 0.32 + Math.random() * 0.2,
+              color: '#EAE3CE',
+              glow: false,
+              gravity: 180,
+            });
+          }
+        }
+        break;
+      }
+
+      case 'land': {
+        for (let i = 0; i < 6; i++) {
+          this.particles.push({
+            x: ev.x + (Math.random() - 0.5) * 16,
+            y: ev.y - 1,
+            vx: (Math.random() - 0.5) * 110 - 30,
+            vy: -12 - Math.random() * 42,
+            size: 2.5 + Math.random() * 2.5,
+            life: 0,
+            maxLife: 0.26 + Math.random() * 0.16,
+            color: '#DFD8C2',
+            glow: false,
+            gravity: 220,
+          });
+        }
+        break;
+      }
+
+      case 'footstep': {
+        this.particles.push({
+          x: ev.x - 4,
+          y: ev.y - 1,
+          vx: -45 - Math.random() * 35,
+          vy: -14 - Math.random() * 20,
+          size: 2 + Math.random() * 1.8,
+          life: 0,
+          maxLife: 0.22 + Math.random() * 0.12,
+          color: 'rgba(235,228,208,0.75)',
+          glow: false,
+          gravity: 90,
+        });
+        break;
+      }
+
+      case 'jump_empty': {
+        this.camera.pipShake = 1;
+        this.callouts.push({
+          x: ev.x,
+          y: ev.y - 44,
+          text: '歩数ゼロ！',
+          subtext: '',
+          color: '#F26B4E',
+          scale: 0.85,
+          life: 0,
+          maxLife: 0.65,
+        });
+        break;
+      }
+
+      case 'close_call': {
+        const isPerfect = ev.quality === 'perfect';
+        this.hitStopTimer = isPerfect ? 0.056 : 0.036;
+        this.camera.targetZoom = isPerfect ? 1.055 : 1.032;
+        this.camera.shake = Math.max(this.camera.shake, isPerfect ? 5.5 : 3.2);
+        this.camera.flashAlpha = isPerfect ? 0.26 : 0.14;
+        this.camera.flashColor = isPerfect ? '#FFE599' : '#FFF4D6';
+
+        // Crisp luminous slash arc!
+        this.slashEffects.push({
+          kind: 'close_slash',
+          x: ev.x,
+          y: ev.y,
+          playerX: ev.playerX,
+          playerY: ev.playerY - 14,
+          life: 0,
+          maxLife: isPerfect ? 0.44 : 0.34,
+          color: isPerfect ? '#F5C451' : '#F27852',
+          isPerfect,
+        });
+
+        // Celebratory calligraphy callout!
+        const comboStr = ev.combo > 1 ? ` ×${ev.combo}` : '';
+        const sub = ev.refundedPip
+          ? `+${ev.points}  +1歩回復`
+          : ev.fullPipBonus
+          ? `+${ev.points}  満歩ボーナス`
+          : `+${ev.points}`;
+        this.callouts.push({
+          x: ev.playerX + 12,
+          y: ev.playerY - 58,
+          text: `${ev.label}${comboStr}`,
+          subtext: sub,
+          color: isPerfect ? '#FFD86B' : '#FFF6E3',
+          accent: isPerfect ? '#E55B44' : '#F28B50',
+          scale: isPerfect ? 1.18 : 1.0,
+          life: 0,
+          maxLife: 1.05,
+        });
+
+        // Glowing petal / spark burst
+        const count = isPerfect ? 22 : 14;
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.random() * Math.PI * 2);
+          const spd = 70 + Math.random() * (isPerfect ? 190 : 130);
+          this.particles.push({
+            x: ev.playerX,
+            y: ev.playerY - 14,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 40,
+            size: 2.5 + Math.random() * 3.5,
+            life: 0,
+            maxLife: 0.45 + Math.random() * 0.35,
+            color: i % 2 === 0 ? '#FFE285' : '#F26B4E',
+            glow: true,
+            gravity: 220,
+          });
+        }
+
+        // Visual spark flying into HUD / orbiting pip when refunded!
+        if (ev.refundedPip) {
+          this.pipSparks.push({
+            startX: ev.playerX,
+            startY: ev.playerY - 16,
+            life: 0,
+            maxLife: 0.38,
+          });
+        }
+        break;
+      }
+
+      case 'shrine': {
+        this.camera.flashAlpha = 0.14;
+        this.camera.flashColor = '#FFE9A8';
+        this.slashEffects.push({
+          kind: 'shrine_ring',
+          x: ev.x,
+          y: ev.y,
+          life: 0,
+          maxLife: 0.6,
+          color: '#FFD77A',
+        });
+        this.callouts.push({
+          x: ev.x,
+          y: ev.y - 48,
+          text: ev.recovered > 0 ? '歩数全回復！' : `${ev.distanceMeters}m 通過`,
+          subtext: ev.recovered > 0 ? `${ev.distanceMeters}m 安全地帯` : '安全地帯',
+          color: '#FFE599',
+          accent: '#63B88C',
+          scale: 0.96,
+          life: 0,
+          maxLife: 1.15,
+        });
+        for (let i = 0; i < 18; i++) {
+          const ang = -Math.PI * 0.9 + Math.random() * Math.PI * 0.8;
+          const spd = 40 + Math.random() * 110;
+          this.particles.push({
+            x: ev.x + (Math.random() - 0.5) * 16,
+            y: ev.y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 30,
+            size: 3 + Math.random() * 3,
+            life: 0,
+            maxLife: 0.65 + Math.random() * 0.45,
+            color: i % 3 === 0 ? '#FFF4C2' : '#8BE0B0',
+            glow: true,
+            gravity: 60,
+          });
+        }
+        break;
+      }
+
+      case 'dew': {
+        this.callouts.push({
+          x: ev.x,
+          y: ev.y - 18,
+          text: ev.pipGained ? '+1歩 露' : '+100',
+          subtext: '',
+          color: '#9CF5E6',
+          scale: 0.86,
+          life: 0,
+          maxLife: 0.72,
+        });
+        for (let i = 0; i < 12; i++) {
+          const ang = (i / 12) * Math.PI * 2;
+          this.particles.push({
+            x: ev.x,
+            y: ev.y,
+            vx: Math.cos(ang) * 85,
+            vy: Math.sin(ang) * 85,
+            size: 2.5 + Math.random() * 2,
+            life: 0,
+            maxLife: 0.36,
+            color: '#9CF5E6',
+            glow: true,
+            gravity: 80,
+          });
+        }
+        break;
+      }
+
+      case 'new_best_passed': {
+        this.camera.flashAlpha = 0.2;
+        this.camera.flashColor = '#FFF1B5';
+        this.callouts.push({
+          x: ev.x + 15,
+          y: ev.y - 36,
+          text: '自己ベスト更新！',
+          subtext: `${ev.meters}m 突破`,
+          color: '#FFE066',
+          accent: '#E55B44',
+          scale: 1.15,
+          life: 0,
+          maxLife: 1.4,
+        });
+        for (let i = 0; i < 26; i++) {
+          this.particles.push({
+            x: ev.x + (Math.random() - 0.5) * 30,
+            y: ev.y,
+            vx: (Math.random() - 0.5) * 200 + 60,
+            vy: -90 - Math.random() * 140,
+            size: 3 + Math.random() * 3.5,
+            life: 0,
+            maxLife: 0.8 + Math.random() * 0.5,
+            color: i % 2 === 0 ? '#FFE066' : '#FF7C5C',
+            glow: true,
+            gravity: 200,
+          });
+        }
+        break;
+      }
+
+      case 'crumble_break': {
+        for (let i = 0; i < 12; i++) {
+          this.particles.push({
+            x: ev.x + (Math.random() - 0.5) * 65,
+            y: ev.y + Math.random() * 10,
+            vx: (Math.random() - 0.5) * 90,
+            vy: -20 + Math.random() * 50,
+            size: 4 + Math.random() * 4,
+            life: 0,
+            maxLife: 0.55 + Math.random() * 0.25,
+            color: '#9AA093',
+            glow: false,
+            gravity: 650,
+          });
+        }
+        break;
+      }
+
+      case 'death': {
+        this.hitStopTimer = 0.085;
+        this.camera.shake = 12;
+        this.camera.flashAlpha = 0.34;
+        this.camera.flashColor = '#E85D4A';
+
+        for (let i = 0; i < 26; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 50 + Math.random() * 190;
+          this.particles.push({
+            x: ev.x,
+            y: ev.y - 12,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 60,
+            size: 3 + Math.random() * 4,
+            life: 0,
+            maxLife: 0.55 + Math.random() * 0.45,
+            color: i % 3 === 0 ? skin.accentColor : skin.bodyColor,
+            glow: i % 3 === 0,
+            gravity: 340,
+          });
+        }
+
+        this._finalizeRun();
+        break;
+      }
+    }
+  }
+
+  _finalizeRun() {
+    const dist = Math.floor(this.sim.distanceMeters);
+    const score = this.sim.score;
+    const record = this.modeRecord;
+
+    const isNewBestDistance = dist > record.bestDistance;
+    const isNewBestScore = score > record.bestScore;
+
+    if (isNewBestDistance) {
+      record.bestDistance = dist;
+      // Save compact ghost trajectory (every ~16u) for best distance!
+      record.bestGhost = this.sim.currentGhost.slice(0, 1200);
+    }
+    if (isNewBestScore) {
+      record.bestScore = score;
+    }
+
+    const s = this.save.stats;
+    s.runs += 1;
+    s.totalDistance += dist;
+    s.totalCloseCalls += this.sim.closeCalls;
+    if (dist > s.bestDistance) s.bestDistance = dist;
+    if (score > s.bestScore) s.bestScore = score;
+    if (this.sim.closeCalls > s.bestRunCloseCalls) s.bestRunCloseCalls = this.sim.closeCalls;
+    if (this.sim.maxCombo > s.maxCombo) s.maxCombo = this.sim.maxCombo;
+
+    // Check skin unlocks!
+    this.newlyUnlockedSkins = [];
+    for (const sk of SKINS) {
+      if (!this.save.unlockedSkins.includes(sk.id) && sk.checkUnlock(s)) {
+        this.save.unlockedSkins.push(sk.id);
+        this.newlyUnlockedSkins.push(sk);
+      }
+    }
+
+    persistSave(this.save, this.storage);
+
+    this.lastRunSummary = {
+      distance: dist,
+      score,
+      bonusScore: this.sim.bonusScore,
+      closeCalls: this.sim.closeCalls,
+      perfectCloseCalls: this.sim.perfectCloseCalls,
+      maxCombo: this.sim.maxCombo,
+      shrinesPassed: this.sim.shrinesPassed,
+      bestDistance: record.bestDistance,
+      bestScore: record.bestScore,
+      isNewBestDistance,
+      isNewBestScore,
+      diagnosis: this.sim.deathDiagnosis,
+      rank: getRankForScore(score),
+      modeName: this.mode.name,
+      newlyUnlockedSkins: this.newlyUnlockedSkins,
+    };
+  }
+
+  _updateScarf(dt, vx) {
+    if (this.scarf.length === 0) return;
+    const p = this.sim.player;
+    // Anchor node at creature's neck
+    this.scarf[0].x = p.x - 5;
+    this.scarf[0].y = p.y - 13 * p.scaleY;
+
+    const segLen = 4.6;
+    for (let i = 1; i < this.scarf.length; i++) {
+      const prev = this.scarf[i - 1];
+      const cur = this.scarf[i];
+      // Trailing wind flutter
+      cur.x -= Math.max(70, vx * 0.55) * dt;
+      cur.y += Math.sin(this.idleTime * 14 - i * 0.7) * 28 * dt;
+
+      const dx = cur.x - prev.x;
+      const dy = cur.y - prev.y;
+      const d = Math.hypot(dx, dy) || 0.001;
+      cur.x = prev.x + (dx / d) * segLen;
+      cur.y = prev.y + (dy / d) * segLen;
+    }
+  }
+
+  _updateOrbs(dt) {
+    const p = this.sim.player;
+    const count = this.mode.maxPips;
+    while (this.orbs.length < count) {
+      this.orbs.push({ x: p.x - 28, y: p.y - 24, alpha: 1, scale: 1 });
+    }
+    if (this.orbs.length > count) this.orbs.length = count;
+
+    for (let i = 0; i < count; i++) {
+      const orb = this.orbs[i];
+      const active = i < this.sim.pips;
+      const angle = this.idleTime * 2.6 + i * ((Math.PI * 2) / count);
+      const targetX = p.x - 24 - i * 11 + Math.cos(angle) * 4;
+      const targetY = p.y - 26 + Math.sin(angle) * 6.5 - (p.grounded ? 0 : 4);
+      const follow = Math.min(1, dt * (11 - i * 1.4));
+      orb.x += (targetX - orb.x) * follow;
+      orb.y += (targetY - orb.y) * follow;
+      orb.alpha += ((active ? 1 : 0.16) - orb.alpha) * Math.min(1, dt * 12);
+      orb.scale += ((active ? 1 : 0.55) - orb.scale) * Math.min(1, dt * 12);
+    }
+  }
+
+  _updateParticles(dt) {
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const pt = this.particles[i];
+      pt.life += dt;
+      if (pt.life >= pt.maxLife) {
+        this.particles.splice(i, 1);
+        continue;
+      }
+      pt.vy += (pt.gravity || 0) * dt;
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+    }
+  }
+
+  _updateAmbientParticles(dt) {
+    // Gentle flow-aura sparkles when player holds x3+ close-call combo!
+    if (this.sim.phase === 'playing' && this.sim.combo >= 3 && Math.random() < dt * 28) {
+      const p = this.sim.player;
+      this.particles.push({
+        x: p.x + (Math.random() - 0.5) * 18,
+        y: p.y - 8 - Math.random() * 20,
+        vx: -80 - Math.random() * 60,
+        vy: -20 + (Math.random() - 0.5) * 40,
+        size: 2 + Math.random() * 2.2,
+        life: 0,
+        maxLife: 0.4 + Math.random() * 0.25,
+        color: this.sim.combo >= 5 ? '#FFE066' : '#FFA666',
+        glow: true,
+        gravity: -20,
+      });
+    }
+  }
+
+  _updateCallouts(dt) {
+    for (let i = this.callouts.length - 1; i >= 0; i--) {
+      const c = this.callouts[i];
+      c.life += dt;
+      c.y -= 28 * dt * (1 - c.life / c.maxLife);
+      if (c.life >= c.maxLife) this.callouts.splice(i, 1);
+    }
+  }
+
+  _updateSlashEffects(dt) {
+    for (let i = this.slashEffects.length - 1; i >= 0; i--) {
+      const s = this.slashEffects[i];
+      s.life += dt;
+      if (s.life >= s.maxLife) this.slashEffects.splice(i, 1);
+    }
+  }
+
+  _updatePipSparks(dt) {
+    for (let i = this.pipSparks.length - 1; i >= 0; i--) {
+      const sp = this.pipSparks[i];
+      sp.life += dt;
+      if (sp.life >= sp.maxLife) this.pipSparks.splice(i, 1);
+    }
+  }
+
+  _updateBlink(dt) {
+    const p = this.sim.player;
+    p.blinkTimer -= dt;
+    if (p.blinkTimer <= 0) {
+      p.blinking = !p.blinking;
+      p.blinkTimer = p.blinking ? 0.11 : 2.1 + Math.random() * 2.4;
+    }
+  }
+
+  /**
+   * Samples Best-Run Ghost world position at current player's X progress.
+   */
+  getGhostPosition() {
+    if (!this.save.ghostEnabled || this.sim.phase !== 'playing') return null;
+    const ghost = this.sim.bestGhost;
+    if (!ghost || ghost.length < 2) return null;
+    const relX = this.sim.player.x - this.sim.startX;
+    // Slight lead or exact X comparison: show ghost slightly ahead by elapsed-equivalent X?
+    // Even clearer: sample ghost Y at exact same distance X, OR draw ghost at same elapsed time!
+    // Wait: drawing ghost at exact same ELAPSED index (roughly `index = Math.floor(relX / 16)`) shows
+    // how high your best self jumped at THIS exact spot! Even cooler, add a slight +12px ghost echo offset.
+    const idx = Math.floor(relX / 16);
+    if (idx < 0 || idx >= ghost.length - 1) return null;
+    const [x0, y0] = ghost[idx];
+    const [x1, y1] = ghost[idx + 1];
+    const span = Math.max(1, x1 - x0);
+    const t = Math.max(0, Math.min(1, (relX - x0) / span));
+    return {
+      x: this.sim.startX + relX + 26,
+      y: y0 + (y1 - y0) * t,
+    };
+  }
+}
+
+// ===== src/audio/sound.js =====
+/**
+ * Procedural Web Audio API Sound Engine & Adaptive Pentatonic Soundscape.
+ * Zero external MP3 dependencies — crafts warm Japanese wood-marimba, koto plucks,
+ * crystal air-step chimes, ascending Yo-scale close-call harmonics, temple shrine bells,
+ * and a gentle generative kalimba/wind ambient backdrop.
+ */
+
+// Japanese Yo / Pentatonic scale frequencies (D major / B minor pentatonic)
+const PENTATONIC = [293.66, 329.63, 392.0, 440.0, 493.88, 587.33, 659.25, 783.99, 880.0, 987.77, 1174.66];
+
+class SoundEngine {
+  constructor() {
+    this.ctx = null;
+    this.master = null;
+    this.sfxGain = null;
+    this.bgmGain = null;
+    this.muted = false;
+    this.bgmEnabled = true;
+    this.unlocked = false;
+    this.bgmTimer = null;
+    this.bgmStep = 0;
+    this.isPlayingRun = false;
+    this.noiseBuffer = null;
+  }
+
+  unlock() {
+    if (typeof window === 'undefined') return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+
+    if (!this.ctx) {
+      this.ctx = new AudioCtx();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.muted ? 0 : 0.72;
+      this.master.connect(this.ctx.destination);
+
+      this.sfxGain = this.ctx.createGain();
+      this.sfxGain.gain.value = 0.85;
+      this.sfxGain.connect(this.master);
+
+      this.bgmGain = this.ctx.createGain();
+      this.bgmGain.gain.value = this.bgmEnabled ? 0.24 : 0;
+      this.bgmGain.connect(this.master);
+
+      this.noiseBuffer = this._createNoiseBuffer();
+    }
+
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    this.unlocked = true;
+  }
+
+  setMuted(muted) {
+    this.muted = muted;
+    if (this.master && this.ctx) {
+      this.master.gain.setTargetAtTime(muted ? 0 : 0.72, this.ctx.currentTime, 0.03);
+    }
+  }
+
+  setBgmEnabled(enabled) {
+    this.bgmEnabled = enabled;
+    if (this.bgmGain && this.ctx) {
+      this.bgmGain.gain.setTargetAtTime(enabled ? 0.24 : 0, this.ctx.currentTime, 0.08);
+    }
+  }
+
+  startAmbient() {
+    this.isPlayingRun = true;
+    if (this.bgmTimer) return;
+    const motif = [0, 2, 4, 5, 4, 2, 3, 1, 0, 4, 5, 7, 5, 4, 2, 3];
+    this.bgmTimer = setInterval(() => {
+      if (!this.ctx || !this.unlocked || this.muted || !this.bgmEnabled || !this.isPlayingRun) return;
+      if (this.ctx.state !== 'running') return;
+      const t = this.ctx.currentTime;
+      const idx = motif[this.bgmStep % motif.length];
+      const freq = PENTATONIC[idx] * (this.bgmStep % 16 === 0 ? 0.5 : 1);
+      this._playPluck(freq, t, 0.55, 0.16, this.bgmGain);
+      // Soft harmonic fifth on every 4th beat
+      if (this.bgmStep % 4 === 0) {
+        this._playSinePad(PENTATONIC[0] * 0.5, t, 1.35, 0.09, this.bgmGain);
+      }
+      this.bgmStep++;
+    }, 390);
+  }
+
+  stopAmbient() {
+    this.isPlayingRun = false;
+  }
+
+  handleEvent(ev) {
+    if (!this.ctx || !this.unlocked || this.muted) return;
+    switch (ev.type) {
+      case 'run_start':
+        this.startAmbient();
+        this.playStartChime();
+        break;
+      case 'jump':
+        this.playJump(ev.isAirStep, ev.pipsLeft);
+        break;
+      case 'land':
+        this.playLand();
+        break;
+      case 'footstep':
+        this.playFootstep();
+        break;
+      case 'jump_empty':
+        this.playEmptyTap();
+        break;
+      case 'close_call':
+        this.playCloseCall(ev.combo, ev.quality === 'perfect');
+        break;
+      case 'shrine':
+        this.playShrine();
+        break;
+      case 'dew':
+        this.playDew();
+        break;
+      case 'new_best_passed':
+        this.playNewBest();
+        break;
+      case 'crumble_shake':
+        this.playCrumbleTick();
+        break;
+      case 'death':
+        this.stopAmbient();
+        this.playDeath();
+        break;
+    }
+  }
+
+  playStartChime() {
+    const t = this.ctx.currentTime;
+    this._playPluck(PENTATONIC[2], t, 0.25, 0.22, this.sfxGain);
+    this._playPluck(PENTATONIC[5], t + 0.06, 0.35, 0.24, this.sfxGain);
+  }
+
+  playJump(isAirStep, pipsLeft) {
+    const t = this.ctx.currentTime;
+    if (isAirStep) {
+      // Crystalline mid-air spirit chime!
+      const base = pipsLeft === 0 ? PENTATONIC[8] : PENTATONIC[6];
+      this._playTone('sine', base, base * 1.18, t, 0.16, 0.24, this.sfxGain);
+      this._playTone('triangle', base * 1.5, base * 1.65, t + 0.015, 0.14, 0.12, this.sfxGain);
+      this._playFilteredNoise(t, 0.07, 2600, 0.07, this.sfxGain);
+    } else {
+      // Crisp organic wood-marimba hop + light whoosh
+      this._playTone('sine', 290, 490, t, 0.11, 0.26, this.sfxGain);
+      this._playTone('triangle', 440, 620, t, 0.08, 0.12, this.sfxGain);
+      this._playFilteredNoise(t, 0.065, 1600, 0.08, this.sfxGain);
+    }
+  }
+
+  playLand() {
+    const t = this.ctx.currentTime;
+    this._playTone('sine', 155, 78, t, 0.075, 0.18, this.sfxGain);
+    this._playFilteredNoise(t, 0.05, 650, 0.09, this.sfxGain);
+  }
+
+  playFootstep() {
+    const t = this.ctx.currentTime;
+    const pitch = 520 + Math.random() * 140;
+    this._playFilteredNoise(t, 0.028, pitch, 0.032, this.sfxGain);
+  }
+
+  playEmptyTap() {
+    // Muted wooden "tok" signaling 0 pips
+    const t = this.ctx.currentTime;
+    this._playTone('triangle', 190, 130, t, 0.07, 0.22, this.sfxGain);
+    this._playTone('sine', 140, 105, t + 0.035, 0.06, 0.15, this.sfxGain);
+  }
+
+  playCloseCall(combo, isPerfect) {
+    const t = this.ctx.currentTime;
+    // Ascending Japanese pentatonic resonance!
+    const rootIdx = Math.min(PENTATONIC.length - 3, 3 + Math.max(0, combo - 1));
+    const f1 = PENTATONIC[rootIdx];
+    const f2 = PENTATONIC[rootIdx + 2];
+
+    // Crisp wind-slash impulse
+    this._playFilteredNoise(t, 0.09, isPerfect ? 3400 : 2500, isPerfect ? 0.16 : 0.11, this.sfxGain);
+    // Warm resonant koto/bell chord
+    this._playPluck(f1, t, 0.42, isPerfect ? 0.34 : 0.26, this.sfxGain);
+    this._playPluck(f2, t + 0.035, 0.48, isPerfect ? 0.28 : 0.2, this.sfxGain);
+    if (isPerfect) {
+      this._playTone('sine', f2 * 2, f2 * 2.02, t + 0.055, 0.36, 0.14, this.sfxGain);
+    }
+  }
+
+  playShrine() {
+    // Shimmering safe-zone lantern harp arpeggio
+    const t = this.ctx.currentTime;
+    const notes = [PENTATONIC[2], PENTATONIC[4], PENTATONIC[5], PENTATONIC[7]];
+    notes.forEach((f, i) => {
+      this._playPluck(f, t + i * 0.055, 0.52, 0.2, this.sfxGain);
+    });
+  }
+
+  playDew() {
+    const t = this.ctx.currentTime;
+    this._playTone('sine', 784, 1175, t, 0.16, 0.2, this.sfxGain);
+    this._playTone('sine', 1175, 1318, t + 0.05, 0.18, 0.14, this.sfxGain);
+  }
+
+  playNewBest() {
+    const t = this.ctx.currentTime;
+    const notes = [PENTATONIC[5], PENTATONIC[6], PENTATONIC[7], PENTATONIC[9], PENTATONIC[10]];
+    notes.forEach((f, i) => {
+      this._playPluck(f, t + i * 0.06, 0.55, 0.24, this.sfxGain);
+    });
+  }
+
+  playCrumbleTick() {
+    const t = this.ctx.currentTime;
+    this._playFilteredNoise(t, 0.08, 950, 0.08, this.sfxGain);
+  }
+
+  playDeath() {
+    // Gentle, never grating melancholic descending koto notes + soft thump
+    const t = this.ctx.currentTime;
+    this._playTone('sine', 165, 62, t, 0.22, 0.28, this.sfxGain);
+    this._playPluck(PENTATONIC[4], t + 0.02, 0.35, 0.2, this.sfxGain);
+    this._playPluck(PENTATONIC[2], t + 0.12, 0.42, 0.18, this.sfxGain);
+    this._playPluck(PENTATONIC[0], t + 0.24, 0.55, 0.16, this.sfxGain);
+  }
+
+  _playTone(type, fStart, fEnd, startTime, duration, peakGain, dest) {
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(fStart, startTime);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, fEnd), startTime + duration);
+
+    g.gain.setValueAtTime(0.0001, startTime);
+    g.gain.linearRampToValueAtTime(peakGain, startTime + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+    osc.connect(g);
+    g.connect(dest);
+    osc.start(startTime);
+    osc.stop(startTime + duration + 0.02);
+  }
+
+  _playPluck(freq, startTime, duration, peakGain, dest) {
+    const osc1 = this.ctx.createOscillator();
+    const osc2 = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+
+    osc1.type = 'triangle';
+    osc2.type = 'sine';
+    osc1.frequency.setValueAtTime(freq, startTime);
+    osc2.frequency.setValueAtTime(freq * 2, startTime);
+
+    g.gain.setValueAtTime(0.0001, startTime);
+    g.gain.linearRampToValueAtTime(peakGain, startTime + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+    const g2 = this.ctx.createGain();
+    g2.gain.value = 0.22;
+
+    osc1.connect(g);
+    osc2.connect(g2);
+    g2.connect(g);
+    g.connect(dest);
+
+    osc1.start(startTime);
+    osc2.start(startTime);
+    osc1.stop(startTime + duration + 0.02);
+    osc2.stop(startTime + duration + 0.02);
+  }
+
+  _playSinePad(freq, startTime, duration, peakGain, dest) {
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, startTime);
+
+    g.gain.setValueAtTime(0.0001, startTime);
+    g.gain.linearRampToValueAtTime(peakGain, startTime + 0.25);
+    g.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+    osc.connect(g);
+    g.connect(dest);
+    osc.start(startTime);
+    osc.stop(startTime + duration + 0.02);
+  }
+
+  _playFilteredNoise(startTime, duration, cutoff, peakGain, dest) {
+    if (!this.noiseBuffer) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(cutoff, startTime);
+    filter.Q.value = 1.4;
+
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(peakGain, startTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+    src.connect(filter);
+    filter.connect(g);
+    g.connect(dest);
+    src.start(startTime);
+    src.stop(startTime + duration + 0.02);
+  }
+
+  _createNoiseBuffer() {
+    const len = this.ctx.sampleRate * 0.5;
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    return buf;
+  }
+}
+
+// ===== src/render/renderer.js =====
+/**
+ * HiDPI Canvas 2D Master Renderer for 「あと一歩」.
+ * Layered atmospheric parallax, volumetric sunbeams, dynamic swaying grass,
+ * organic carved stone & moss cliffs, Verlet ribbon scarf, expressive spirit creature
+ * with 5 unlockable skins, orbiting jump-pip fireflies, ethereal ghost runner,
+ * and crisp close-call ink-light VFX.
+ */
+
+
+
+class GameRenderer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d', { alpha: false });
+    this.dpr = 1;
+    this.viewW = 960;
+    this.viewH = 540;
+    this.worldScale = 1;
+    this.worldViewW = 960;
+    this.worldViewH = VIRTUAL_HEIGHT;
+    this.playerScreenFrac = 0.25;
+
+    // Pre-seeded deterministic stars, clouds, ambient motes, and foreground bokeh leaves
+    this.stars = Array.from({ length: 65 }, (_, i) => ({
+      x: ((i * 197.3) % 1000) / 1000,
+      y: ((i * 83.7) % 520) / 1000,
+      r: 0.7 + ((i * 37) % 16) / 10,
+      phase: i * 1.13,
+    }));
+
+    this.clouds = Array.from({ length: 8 }, (_, i) => ({
+      x: i * 240 + (i % 3) * 45,
+      y: 52 + ((i * 47) % 130),
+      w: 110 + ((i * 31) % 95),
+      h: 22 + ((i * 13) % 18),
+      speed: 6 + (i % 4) * 3.5,
+    }));
+
+    this.motes = Array.from({ length: 34 }, (_, i) => ({
+      x: ((i * 131.7) % 1000) / 1000,
+      y: ((i * 211.3) % 1000) / 1000,
+      r: 1.2 + ((i * 19) % 24) / 10,
+      speedX: 10 + (i % 5) * 6,
+      phase: i * 0.85,
+    }));
+  }
+
+  resize(cssWidth, cssHeight, dpr = window.devicePixelRatio || 1) {
+    this.dpr = Math.min(2, Math.max(1, dpr));
+    this.viewW = Math.max(300, cssWidth);
+    this.viewH = Math.max(260, cssHeight);
+    this.canvas.width = Math.round(this.viewW * this.dpr);
+    this.canvas.height = Math.round(this.viewH * this.dpr);
+
+    // Ensure comfortable horizontal sightline even on narrow portrait phones!
+    const isNarrow = this.viewW < 640;
+    this.playerScreenFrac = isNarrow ? 0.21 : 0.25;
+    const minWorldWidth = isNarrow ? 540 : 760;
+    const scaleByH = this.viewH / VIRTUAL_HEIGHT;
+    const scaleByW = this.viewW / minWorldWidth;
+    this.worldScale = Math.min(scaleByH, scaleByW);
+    this.worldViewW = this.viewW / this.worldScale;
+    this.worldViewH = this.viewH / this.worldScale;
+  }
+
+  render(engine) {
+    const ctx = this.ctx;
+    const sim = engine.sim;
+    const cam = engine.camera;
+    const t = engine.idleTime;
+    const distMeters = sim.phase === 'title' ? (sim.player.x - sim.startX) / (PIXELS_PER_METER * 2.5) : sim.distanceMeters;
+    const biome = sampleBiome(distMeters);
+
+    ctx.save();
+    ctx.scale(this.dpr, this.dpr);
+
+    // 1. Atmospheric Sky & Celestial Bodies (screen space)
+    this._drawSky(ctx, biome, t, cam.x);
+
+    // 2. Parallax Distant Ridges, Ancient Aqueducts & Misty Forest (screen space)
+    this._drawParallaxLayers(ctx, biome, cam.x, t);
+
+    // 3. World Space Transform (with camera zoom punch & crisp impact shake)
+    const shakeX = cam.shake > 0 ? (Math.random() - 0.5) * cam.shake * 1.4 : 0;
+    const shakeY = cam.shake > 0 ? (Math.random() - 0.5) * cam.shake * 1.2 : 0;
+
+    // Anchor GROUND_Y comfortably near lower 76% of screen on any aspect ratio
+    const groundScreenY = this.viewH * 0.77;
+    const originY = groundScreenY - GROUND_Y * this.worldScale;
+    const playerScreenX = this.viewW * this.playerScreenFrac;
+
+    ctx.save();
+    // Apply subtle zoom centered near player for dramatic ギリギリ punch
+    const zoomAnchorX = playerScreenX + 55;
+    const zoomAnchorY = groundScreenY - 45;
+    ctx.translate(zoomAnchorX + shakeX, zoomAnchorY + shakeY);
+    ctx.scale(cam.zoom, cam.zoom);
+    ctx.translate(-zoomAnchorX, -zoomAnchorY);
+
+    ctx.translate(playerScreenX - cam.x * this.worldScale, originY);
+    ctx.scale(this.worldScale, this.worldScale);
+
+    const viewLeft = cam.x - this.worldViewW * this.playerScreenFrac - 120;
+    const viewRight = cam.x + this.worldViewW * (1 - this.playerScreenFrac) + 140;
+
+    // 4. World Hints (first few runs)
+    this._drawHints(ctx, sim.world.hints, viewLeft, viewRight, t, biome);
+
+    // 5. Personal Best Monument Flag
+    if (sim.phase !== 'title' && sim.bestDistanceAtStart >= 20) {
+      const flagX = sim.startX + sim.bestDistanceAtStart * PIXELS_PER_METER;
+      if (flagX > viewLeft - 60 && flagX < viewRight + 60) {
+        this._drawBestMonument(ctx, flagX, sim.bestDistanceAtStart, sim.passedBestFlag, t);
+      }
+    }
+
+    // 6. Safe Zone Lantern Shrines (behind player)
+    for (const sh of sim.world.shrines) {
+      if (sh.x < viewLeft - 80 || sh.x > viewRight + 80) continue;
+      this._drawShrine(ctx, sh, biome, t);
+    }
+
+    // 7. Continuous Mossy Cliff Ground & Pits + Interactive Grass
+    this._drawGroundAndPits(ctx, sim, biome, viewLeft, viewRight, t);
+
+    // 8. Stepping Platforms (solid, crumble, floating spirit stones)
+    for (const pl of sim.world.platforms) {
+      if (pl.x + pl.width < viewLeft || pl.x > viewRight) continue;
+      this._drawPlatform(ctx, pl, biome, t);
+    }
+
+    // 9. Obstacles (moss boulders, steles, tall pillars, overhead torii arches)
+    for (const obs of sim.world.obstacles) {
+      if (obs.x + obs.width < viewLeft - 30 || obs.x > viewRight + 30) continue;
+      this._drawObstacle(ctx, obs, biome, t);
+    }
+
+    // 10. Step Dewdrops (歩み露)
+    for (const dew of sim.world.dews) {
+      if (dew.collected || dew.x < viewLeft || dew.x > viewRight) continue;
+      this._drawDew(ctx, dew, t);
+    }
+
+    // 11. Best-Run Ethereal Ghost
+    const ghostPos = engine.getGhostPosition();
+    if (ghostPos) {
+      this._drawGhost(ctx, ghostPos, engine.skin, t);
+    }
+
+    // 12. Orbiting Jump-Pip Fireflies & Protagonist Creature
+    this._drawOrbitingOrbs(ctx, engine, biome, t);
+    this._drawCreature(ctx, engine, biome, t);
+
+    // 13. Slash Arcs, Mid-Air Rings & Particles
+    this._drawSlashEffects(ctx, engine.slashEffects);
+    this._drawParticles(ctx, engine.particles);
+
+    // 14. World-Space Floating Japanese Callouts (clamped safely inside visible viewport!)
+    const screenLeftWorld = cam.x - this.worldViewW * this.playerScreenFrac;
+    const screenRightWorld = cam.x + this.worldViewW * (1 - this.playerScreenFrac);
+    this._drawCallouts(ctx, engine.callouts, screenLeftWorld, screenRightWorld);
+
+    ctx.restore(); // Exit world space
+
+    // 15. Pip Refund Sparks flying from player toward top-center HUD pips
+    this._drawPipSparks(ctx, engine.pipSparks, cam, playerScreenX, originY);
+
+    // 16. Ambient Drifting Spores / Fireflies & Foreground Silhouette Bokeh
+    this._drawAmbientMotes(ctx, biome, cam.x, t);
+    this._drawForegroundBokeh(ctx, biome, cam.x);
+
+    // 17. Soft Screen Vignette + Impact/Close-Call Flash
+    this._drawVignetteAndFlash(ctx, cam, biome, sim.combo);
+
+    ctx.restore();
+    return biome;
+  }
+
+  _drawSky(ctx, biome, t, camX) {
+    const w = this.viewW;
+    const h = this.viewH;
+    const grad = ctx.createLinearGradient(0, 0, 0, h * 0.85);
+    grad.addColorStop(0, rgb(biome.skyTop));
+    grad.addColorStop(0.55, rgb(biome.skyMid));
+    grad.addColorStop(1, rgb(biome.skyBottom));
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Stars & occasional shooting star in dusk/night biomes
+    if (biome.starAlpha > 0.02) {
+      ctx.save();
+      for (const st of this.stars) {
+        const twinkle = 0.55 + 0.45 * Math.sin(t * 2.2 + st.phase);
+        ctx.fillStyle = `rgba(255, 250, 232, ${biome.starAlpha * twinkle * 0.9})`;
+        ctx.beginPath();
+        ctx.arc(st.x * w, st.y * h, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Subtle shooting star cycle
+      const shootCycle = t % 9;
+      if (biome.starAlpha > 0.55 && shootCycle < 0.7) {
+        const p = shootCycle / 0.7;
+        const sx = w * 0.82 - p * 220;
+        const sy = h * 0.12 + p * 85;
+        const sg = ctx.createLinearGradient(sx, sy, sx + 75, sy - 28);
+        sg.addColorStop(0, `rgba(255,250,230,${(1 - p) * biome.starAlpha * 0.85})`);
+        sg.addColorStop(1, 'rgba(255,250,230,0)');
+        ctx.strokeStyle = sg;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx + 75, sy - 28);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Sun / Moon disc & radiant soft halo
+    const sunX = w * 0.74;
+    const sunY = h * biome.sunY;
+    const r = biome.sunRadius * (this.viewW < 640 ? 0.78 : 1);
+
+    const halo = ctx.createRadialGradient(sunX, sunY, r * 0.25, sunX, sunY, r * 3.8);
+    halo.addColorStop(0, rgb(biome.sunGlow, 0.45));
+    halo.addColorStop(0.45, rgb(biome.sunGlow, 0.14));
+    halo.addColorStop(1, rgb(biome.sunGlow, 0));
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, r * 3.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = rgb(biome.sunColor, 0.95);
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Soft drifting watercolor clouds
+    ctx.save();
+    for (const c of this.clouds) {
+      const cx = (((c.x - camX * 0.03 - t * c.speed) % (w + 340)) + (w + 340)) % (w + 340) - 170;
+      const cy = c.y * (h / 540);
+      ctx.fillStyle = rgb(biome.fogColor, biome.nightFactor > 0.5 ? 0.1 : 0.26);
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, c.w * 0.5, c.h * 0.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx - c.w * 0.26, cy + 4, c.w * 0.32, c.h * 0.4, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + c.w * 0.28, cy + 5, c.w * 0.34, c.h * 0.38, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Volumetric soft-feathered diagonal sunbeams / god-rays
+    if (biome.sunbeamAlpha > 0.01) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 3; i++) {
+        const bx = w * (0.28 + i * 0.24) + Math.sin(t * 0.35 + i) * 26;
+        const bw = 96 + i * 32;
+        ctx.save();
+        ctx.translate(bx + 70, -20);
+        ctx.rotate(0.27);
+        const bg = ctx.createLinearGradient(-bw * 0.5, 0, bw * 0.5, 0);
+        const peakA = biome.sunbeamAlpha * 0.62;
+        bg.addColorStop(0, rgb(biome.sunGlow, 0));
+        bg.addColorStop(0.5, rgb(biome.sunGlow, peakA));
+        bg.addColorStop(1, rgb(biome.sunGlow, 0));
+        ctx.fillStyle = bg;
+        ctx.fillRect(-bw * 0.5, 0, bw, h * 0.96);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+  }
+
+  _drawParallaxLayers(ctx, biome, camX, t) {
+    const w = this.viewW;
+    const h = this.viewH;
+    const horizonY = h * 0.77;
+
+    // Layer 1: Far misty mountain peaks (0.06x)
+    this._drawRidge(ctx, w, horizonY - 22, camX * 0.06, 88, 0.0042, 1.3, rgb(biome.farHill, 0.72), h);
+
+    // Layer 2: Mid-ground hills + ancient ruined stone aqueduct arches (0.15x)
+    this._drawAqueducts(ctx, w, horizonY - 12, camX * 0.12, biome);
+    this._drawRidge(ctx, w, horizonY + 2, camX * 0.16, 56, 0.0068, 3.7, rgb(biome.midHill, 0.88), h);
+
+    // Atmospheric fog band separating midground from near trees
+    const fog = ctx.createLinearGradient(0, horizonY - 120, 0, horizonY + 18);
+    fog.addColorStop(0, rgb(biome.fogColor, 0));
+    fog.addColorStop(0.75, rgb(biome.fogColor, biome.fogAlpha));
+    fog.addColorStop(1, rgb(biome.fogColor, biome.fogAlpha * 1.25));
+    ctx.fillStyle = fog;
+    ctx.fillRect(0, horizonY - 120, w, 140);
+
+    // Layer 3: Near cedar / forest tree silhouettes (0.34x)
+    this._drawNearTrees(ctx, w, horizonY + 12, camX * 0.34, biome, t);
+  }
+
+  _drawRidge(ctx, w, baseY, offset, amp, freq, seed, color, fullH) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, fullH);
+    const step = 22;
+    for (let sx = 0; sx <= w + step; sx += step) {
+      const wx = sx + offset;
+      const y =
+        baseY -
+        Math.sin(wx * freq + seed) * amp * 0.55 -
+        Math.sin(wx * freq * 2.17 + seed * 2) * amp * 0.28 -
+        Math.cos(wx * freq * 0.48) * amp * 0.22;
+      ctx.lineTo(sx, y);
+    }
+    ctx.lineTo(w, fullH);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  _drawAqueducts(ctx, w, baseY, offset, biome) {
+    const span = 148;
+    const first = Math.floor(offset / span) - 1;
+    const count = Math.ceil(w / span) + 3;
+    ctx.fillStyle = rgb(biome.farHill, 0.55);
+
+    for (let i = 0; i < count; i++) {
+      const idx = first + i;
+      // Only place clusters of ruins occasionally so skyline stays poetic
+      if (((idx * 7) & 7) > 3) continue;
+      const sx = idx * span - offset;
+      const topY = baseY - 104 - (Math.abs(idx * 19) % 28);
+      // Pillar & graceful arch bridge
+      ctx.fillRect(sx, topY, 16, 130);
+      ctx.fillRect(sx + span - 16, topY, 16, 130);
+      ctx.beginPath();
+      ctx.moveTo(sx, topY);
+      ctx.lineTo(sx + span, topY);
+      ctx.lineTo(sx + span, topY + 26);
+      ctx.arc(sx + span * 0.5, topY + 34, span * 0.5 - 16, 0, Math.PI, true);
+      ctx.lineTo(sx, topY + 26);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  _drawNearTrees(ctx, w, baseY, offset, biome, t) {
+    const spacing = 86;
+    const first = Math.floor(offset / spacing) - 1;
+    const count = Math.ceil(w / spacing) + 3;
+    ctx.fillStyle = rgb(biome.nearSil, 0.72);
+
+    for (let i = 0; i < count; i++) {
+      const idx = first + i;
+      const hash = Math.abs(Math.sin(idx * 12.9898) * 43758.5453) % 1;
+      if (hash < 0.22) continue;
+      const sx = idx * spacing - offset + (hash - 0.5) * 32;
+      const treeH = 54 + hash * 68;
+      const sway = Math.sin(t * 1.4 + idx) * 3;
+      const tw = 16 + hash * 16;
+
+      // Stylized Japanese cedar silhouette (layered soft tiers)
+      ctx.beginPath();
+      ctx.moveTo(sx + sway, baseY - treeH);
+      ctx.lineTo(sx - tw * 0.65, baseY - treeH * 0.55);
+      ctx.lineTo(sx - tw * 0.3, baseY - treeH * 0.55);
+      ctx.lineTo(sx - tw, baseY - treeH * 0.16);
+      ctx.lineTo(sx - 4, baseY - treeH * 0.16);
+      ctx.lineTo(sx - 4, baseY + 35);
+      ctx.lineTo(sx + 4, baseY + 35);
+      ctx.lineTo(sx + 4, baseY - treeH * 0.16);
+      ctx.lineTo(sx + tw, baseY - treeH * 0.16);
+      ctx.lineTo(sx + tw * 0.3, baseY - treeH * 0.55);
+      ctx.lineTo(sx + tw * 0.65, baseY - treeH * 0.55);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  _drawGroundAndPits(ctx, sim, biome, viewLeft, viewRight, t) {
+    const pits = sim.world.pits
+      .filter((p) => p.x + p.width > viewLeft - 40 && p.x < viewRight + 40)
+      .sort((a, b) => a.x - b.x);
+
+    // Draw subtle deep mist rising from each pit
+    for (const pit of pits) {
+      const pg = ctx.createLinearGradient(0, GROUND_Y + 6, 0, GROUND_Y + 190);
+      pg.addColorStop(0, rgb(biome.fogColor, 0.02));
+      pg.addColorStop(0.5, rgb(biome.fogColor, 0.16));
+      pg.addColorStop(1, rgb(biome.groundDeep, 0.65));
+      ctx.fillStyle = pg;
+      ctx.fillRect(pit.x, GROUND_Y + 6, pit.width, 200);
+    }
+
+    // Build continuous ground slices between pits
+    const segments = [];
+    let cursor = viewLeft - 60;
+    for (const pit of pits) {
+      if (pit.x > cursor) {
+        segments.push({ start: cursor, end: pit.x, hasRightEdge: true, hasLeftEdge: cursor > viewLeft - 50 });
+      }
+      cursor = Math.max(cursor, pit.x + pit.width);
+    }
+    segments.push({ start: cursor, end: viewRight + 80, hasRightEdge: false, hasLeftEdge: cursor > viewLeft - 50 });
+
+    const deepH = 260;
+
+    for (const seg of segments) {
+      const segW = seg.end - seg.start;
+      if (segW <= 1) continue;
+
+      // Main deep earth / carved stone cliff body
+      const bodyGrad = ctx.createLinearGradient(0, GROUND_Y, 0, GROUND_Y + deepH);
+      bodyGrad.addColorStop(0, rgb(biome.groundBody));
+      bodyGrad.addColorStop(0.5, rgb(biome.groundDeep));
+      bodyGrad.addColorStop(1, 'rgb(14,19,21)');
+      ctx.fillStyle = bodyGrad;
+
+      this._roundTopRect(ctx, seg.start, GROUND_Y + 4, segW, deepH, seg.hasLeftEdge ? 8 : 0, seg.hasRightEdge ? 8 : 0);
+      ctx.fill();
+
+      // Subtle carved stone strata details inside cliff
+      ctx.save();
+      ctx.beginPath();
+      this._roundTopRect(ctx, seg.start, GROUND_Y + 4, segW, deepH, seg.hasLeftEdge ? 8 : 0, seg.hasRightEdge ? 8 : 0);
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+      ctx.lineWidth = 1.5;
+      const firstBlock = Math.floor(seg.start / 58) * 58;
+      for (let bx = firstBlock; bx < seg.end; bx += 58) {
+        ctx.beginPath();
+        ctx.moveTo(bx, GROUND_Y + 24);
+        ctx.lineTo(bx + 44, GROUND_Y + 24);
+        ctx.moveTo(bx + 26, GROUND_Y + 52);
+        ctx.lineTo(bx + 72, GROUND_Y + 52);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Lush moss turf top cap
+      const turfGrad = ctx.createLinearGradient(0, GROUND_Y - 2, 0, GROUND_Y + 15);
+      turfGrad.addColorStop(0, rgb(biome.groundHighlight));
+      turfGrad.addColorStop(1, rgb(biome.groundTop));
+      ctx.fillStyle = turfGrad;
+      this._roundTopRect(ctx, seg.start, GROUND_Y - 1, segW, 14, seg.hasLeftEdge ? 6 : 0, seg.hasRightEdge ? 6 : 0);
+      ctx.fill();
+
+      // Crisp warm sunlit rim line
+      ctx.fillStyle = 'rgba(255, 252, 232, 0.25)';
+      ctx.fillRect(seg.start + (seg.hasLeftEdge ? 5 : 0), GROUND_Y - 1, Math.max(0, segW - 10), 2);
+
+      // Subtle "あと一歩" brink edge gleam at cliff lip!
+      if (seg.hasRightEdge) {
+        const brinkW = Math.min(34, segW);
+        const bg = ctx.createLinearGradient(seg.end - brinkW, 0, seg.end, 0);
+        bg.addColorStop(0, 'rgba(255, 224, 130, 0)');
+        bg.addColorStop(1, 'rgba(255, 224, 130, 0.55)');
+        ctx.fillStyle = bg;
+        ctx.fillRect(seg.end - brinkW, GROUND_Y - 2, brinkW, 3.5);
+
+        // Dangling mossy vine at cliff edge
+        this._drawCliffVine(ctx, seg.end - 3, GROUND_Y + 12, biome, t, 1);
+      }
+      if (seg.hasLeftEdge) {
+        this._drawCliffVine(ctx, seg.start + 3, GROUND_Y + 12, biome, t, -1);
+      }
+
+      // Interactive wind-swaying grass tufts along ground surface
+      const grassStep = 22;
+      const gStart = Math.ceil((seg.start + 6) / grassStep) * grassStep;
+      const px = sim.player.x;
+      const py = sim.player.y;
+      ctx.strokeStyle = rgb(biome.groundHighlight, 0.85);
+      ctx.lineWidth = 1.7;
+      ctx.lineCap = 'round';
+      for (let gx = gStart; gx < seg.end - 6; gx += grassStep) {
+        const hash = Math.abs(Math.sin(gx * 0.137)) % 1;
+        if (hash < 0.28) continue;
+        const hBlade = 5 + hash * 6.5;
+        let bend = Math.sin(t * 2.8 + gx * 0.04) * 2.6;
+        // Bend away dynamically when creature runs right over the blade!
+        const dx = gx - px;
+        if (Math.abs(dx) < 26 && Math.abs(py - GROUND_Y) < 22) {
+          bend += (dx >= 0 ? 1 : -1) * (1 - Math.abs(dx) / 26) * 7;
+        }
+        ctx.beginPath();
+        ctx.moveTo(gx, GROUND_Y);
+        ctx.quadraticCurveTo(gx + bend * 0.5, GROUND_Y - hBlade * 0.6, gx + bend, GROUND_Y - hBlade);
+        ctx.stroke();
+      }
+    }
+  }
+
+  _drawCliffVine(ctx, x, y, biome, t, dir) {
+    const sway = Math.sin(t * 2.1 + x * 0.05) * 3.5;
+    ctx.strokeStyle = rgb(biome.groundTop, 0.85);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + dir * 4 + sway * 0.5, y + 16, x + dir * 2 + sway, y + 32);
+    ctx.stroke();
+  }
+
+  _roundTopRect(ctx, x, y, w, h, rL, rR) {
+    ctx.beginPath();
+    ctx.moveTo(x + rL, y);
+    ctx.lineTo(x + w - rR, y);
+    if (rR > 0) ctx.quadraticCurveTo(x + w, y, x + w, y + rR);
+    ctx.lineTo(x + w, y + h);
+    ctx.lineTo(x, y + h);
+    ctx.lineTo(x, y + rL);
+    if (rL > 0) ctx.quadraticCurveTo(x, y, x + rL, y);
+    ctx.closePath();
+  }
+
+  _drawPlatform(ctx, pl, biome, t) {
+    const drawY = pl.y + (pl.fallY || 0);
+    if (drawY > GROUND_Y + 200) return;
+
+    const shakeX = pl.crumbleState === 'shaking' ? Math.sin(t * 68) * 2.8 : 0;
+    const x = pl.x + shakeX;
+    const y = drawY;
+
+    ctx.save();
+
+    // Floating spirit-stone underside aura
+    if (pl.kind === 'float') {
+      const glow = ctx.createRadialGradient(x + pl.width * 0.5, y + pl.height + 6, 4, x + pl.width * 0.5, y + pl.height + 6, pl.width * 0.65);
+      glow.addColorStop(0, rgb(biome.lanternGlow, 0.45));
+      glow.addColorStop(1, rgb(biome.lanternGlow, 0));
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.ellipse(x + pl.width * 0.5, y + pl.height + 4, pl.width * 0.6, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Main carved stone slab body
+    ctx.fillStyle = pl.kind === 'crumble' ? rgb(biome.stoneColor, 0.92) : rgb(biome.stoneColor);
+    this._roundedRectPath(ctx, x, y + 3, pl.width, pl.height - 2, 6);
+    ctx.fill();
+
+    // Crisp underside bevel shadow
+    ctx.fillStyle = rgb(biome.groundDeep, 0.65);
+    this._roundedRectPath(ctx, x + 2, y + pl.height - 5, pl.width - 4, 6, 3);
+    ctx.fill();
+
+    // Moss / glowing top cap
+    ctx.fillStyle = pl.kind === 'float' ? rgb(biome.lanternGlow, 0.85) : rgb(biome.groundHighlight);
+    this._roundedRectPath(ctx, x - 1, y, pl.width + 2, 7, 4);
+    ctx.fill();
+
+    // Visible fracture cracks on crumbling stones so player recognizes them at a glance!
+    if (pl.kind === 'crumble') {
+      ctx.strokeStyle = 'rgba(26, 22, 20, 0.72)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x + pl.width * 0.34, y + 2);
+      ctx.lineTo(x + pl.width * 0.42, y + 10);
+      ctx.lineTo(x + pl.width * 0.38, y + pl.height);
+      ctx.moveTo(x + pl.width * 0.68, y + 2);
+      ctx.lineTo(x + pl.width * 0.62, y + 12);
+      ctx.lineTo(x + pl.width * 0.66, y + pl.height);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  _drawObstacle(ctx, obs, biome, t) {
+    ctx.save();
+    const { x, y, width: w, height: h } = obs;
+
+    if (obs.kind === 'rock') {
+      // Faceted organic mossy boulder with crisp danger-vermilion crystal/thorn accent on top!
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.beginPath();
+      ctx.ellipse(x + w * 0.5, y + h + 1, w * 0.56, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Main silhouette
+      ctx.fillStyle = rgb(biome.stoneColor);
+      ctx.beginPath();
+      ctx.moveTo(x + 2, y + h);
+      ctx.lineTo(x, y + h * 0.52);
+      ctx.lineTo(x + w * 0.24, y + 6);
+      ctx.lineTo(x + w * 0.56, y);
+      ctx.lineTo(x + w * 0.88, y + 10);
+      ctx.lineTo(x + w, y + h * 0.6);
+      ctx.lineTo(x + w - 2, y + h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Sunlit left facet highlight
+      ctx.fillStyle = rgb(biome.stoneHighlight, 0.75);
+      ctx.beginPath();
+      ctx.moveTo(x + 2, y + h);
+      ctx.lineTo(x, y + h * 0.52);
+      ctx.lineTo(x + w * 0.24, y + 6);
+      ctx.lineTo(x + w * 0.56, y);
+      ctx.lineTo(x + w * 0.44, y + h * 0.55);
+      ctx.lineTo(x + w * 0.35, y + h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Vermilion thorn / hazard tip (unmistakable instant visual read!)
+      ctx.fillStyle = rgb(biome.dangerTint);
+      ctx.beginPath();
+      ctx.moveTo(x + w * 0.34, y + 8);
+      ctx.lineTo(x + w * 0.54, y - 4);
+      ctx.lineTo(x + w * 0.7, y + 9);
+      ctx.closePath();
+      ctx.fill();
+    } else if (obs.kind === 'stele') {
+      // Carved ancient stone stele with glowing vermilion-amber rune
+      ctx.fillStyle = rgb(biome.stoneColor);
+      this._roundedRectPath(ctx, x, y, w, h, 5);
+      ctx.fill();
+
+      ctx.fillStyle = rgb(biome.stoneHighlight, 0.65);
+      this._roundedRectPath(ctx, x + 2, y + 2, w * 0.42, h - 4, 3);
+      ctx.fill();
+
+      // Top vermilion band + vertical rune glow
+      ctx.fillStyle = rgb(biome.dangerTint, 0.92);
+      ctx.fillRect(x + 3, y + 5, w - 6, 4.5);
+      const pulse = 0.65 + 0.35 * Math.sin(t * 4 + x * 0.02);
+      ctx.fillStyle = rgb(biome.dangerTint, pulse * 0.85);
+      ctx.fillRect(x + w * 0.5 - 2, y + 16, 4, h - 28);
+    } else if (obs.kind === 'pillar') {
+      // Tall temple monolith — clearly signals 2-step vault!
+      ctx.fillStyle = rgb(biome.stoneColor);
+      this._roundedRectPath(ctx, x, y, w, h, 4);
+      ctx.fill();
+
+      // Left highlight & stone joints
+      ctx.fillStyle = rgb(biome.stoneHighlight, 0.55);
+      ctx.fillRect(x + 2, y + 4, w * 0.36, h - 8);
+      ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+      ctx.lineWidth = 1.5;
+      for (let sy = y + 32; sy < y + h - 10; sy += 32) {
+        ctx.beginPath();
+        ctx.moveTo(x + 2, sy);
+        ctx.lineTo(x + w - 2, sy);
+        ctx.stroke();
+      }
+
+      // Traditional Japanese crimson rope & talisman top cap
+      ctx.fillStyle = rgb(biome.dangerTint);
+      this._roundedRectPath(ctx, x - 4, y - 2, w + 8, 12, 4);
+      ctx.fill();
+      ctx.fillStyle = '#FAF2DE';
+      ctx.fillRect(x + w * 0.5 - 4, y + 10, 8, 18);
+      ctx.fillStyle = rgb(biome.dangerTint);
+      ctx.fillRect(x + w * 0.5 - 1.5, y + 13, 3, 12);
+    } else if (obs.kind === 'arch') {
+      // Overhead suspended wooden torii / mossy archway
+      const bottomY = y + h;
+      // Vertical support posts fading up toward sky
+      ctx.fillStyle = rgb(biome.groundDeep, 0.85);
+      ctx.fillRect(x + 6, y - 60, 10, h + 60);
+      ctx.fillRect(x + w - 16, y - 60, 10, h + 60);
+
+      // Main crimson-lacquer & weathered timber crossbeam
+      ctx.fillStyle = rgb(biome.groundDeep);
+      this._roundedRectPath(ctx, x - 4, bottomY - 26, w + 8, 26, 4);
+      ctx.fill();
+
+      // Distinct vermilion underside warning trim so clearance line is crystal clear!
+      ctx.fillStyle = rgb(biome.dangerTint);
+      ctx.fillRect(x - 2, bottomY - 6, w + 4, 6);
+
+      // Swaying white paper shide ornaments along the bottom
+      ctx.fillStyle = 'rgba(252, 248, 236, 0.9)';
+      const shideCount = Math.max(2, Math.floor(w / 42));
+      for (let i = 0; i < shideCount; i++) {
+        const sx = x + ((i + 0.5) / shideCount) * w;
+        const sway = Math.sin(t * 3.5 + i * 1.4) * 2.5;
+        ctx.beginPath();
+        ctx.moveTo(sx - 3, bottomY);
+        ctx.lineTo(sx + 3, bottomY);
+        ctx.lineTo(sx + 2 + sway, bottomY + 10);
+        ctx.lineTo(sx - 2 + sway, bottomY + 10);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  _drawShrine(ctx, sh, biome, t) {
+    const x = sh.x;
+    const y = sh.y;
+    const lit = sh.glow;
+
+    ctx.save();
+
+    // Warm radiant bloom when ignited (or gentle inviting ember beforehand)
+    const bloomRadius = 36 + lit * 68 + Math.sin(t * 4) * 4;
+    const bloomAlpha = 0.16 + lit * 0.45;
+    const glow = ctx.createRadialGradient(x, y - 46, 3, x, y - 46, bloomRadius);
+    glow.addColorStop(0, rgb(biome.lanternGlow, bloomAlpha));
+    glow.addColorStop(0.5, rgb(biome.lanternGlow, bloomAlpha * 0.3));
+    glow.addColorStop(1, rgb(biome.lanternGlow, 0));
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x, y - 46, bloomRadius, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Carved Japanese stone lantern (石灯籠)
+    ctx.fillStyle = rgb(biome.stoneColor);
+    // Base pedestal
+    this._roundedRectPath(ctx, x - 14, y - 8, 28, 8, 3);
+    ctx.fill();
+    // Pillar shaft
+    ctx.fillRect(x - 5, y - 36, 10, 28);
+    // Lantern chamber pedestal
+    this._roundedRectPath(ctx, x - 12, y - 40, 24, 6, 2);
+    ctx.fill();
+
+    // Lantern firebox (glows warmly!)
+    ctx.fillStyle = lit > 0.1 ? '#FFF4C4' : rgb(biome.lanternGlow, 0.55);
+    ctx.fillRect(x - 8, y - 54, 16, 14);
+    ctx.strokeStyle = rgb(biome.groundDeep, 0.85);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x - 8, y - 54, 16, 14);
+
+    // Swept traditional stone pagoda roof
+    ctx.fillStyle = rgb(biome.stoneHighlight);
+    ctx.beginPath();
+    ctx.moveTo(x - 19, y - 53);
+    ctx.quadraticCurveTo(x, y - 68, x + 19, y - 53);
+    ctx.lineTo(x + 15, y - 51);
+    ctx.lineTo(x - 15, y - 51);
+    ctx.closePath();
+    ctx.fill();
+    // Roof finial jewel
+    ctx.beginPath();
+    ctx.arc(x, y - 64, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  _drawDew(ctx, dew, t) {
+    const bob = Math.sin(t * 4.2 + dew.phase) * 4.5;
+    const x = dew.x;
+    const y = dew.y + bob;
+
+    ctx.save();
+    const g = ctx.createRadialGradient(x, y, 2, x, y, 22);
+    g.addColorStop(0, 'rgba(156, 245, 230, 0.72)');
+    g.addColorStop(1, 'rgba(156, 245, 230, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, 22, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Teardrop crystal silhouette
+    ctx.fillStyle = '#DDFCF6';
+    ctx.strokeStyle = '#49BFB2';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x, y - 10);
+    ctx.bezierCurveTo(x + 8, y - 1, x + 8, y + 8, x, y + 9);
+    ctx.bezierCurveTo(x - 8, y + 8, x - 8, y - 1, x, y - 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner specular gleam
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(x - 2.2, y + 1, 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  _drawBestMonument(ctx, x, bestMeters, passed, t) {
+    ctx.save();
+    // Bamboo flag pole
+    ctx.strokeStyle = passed ? '#F5C451' : 'rgba(250, 245, 232, 0.85)';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(x, GROUND_Y);
+    ctx.lineTo(x, GROUND_Y - 72);
+    ctx.stroke();
+
+    // Fluttering vermilion pennant
+    const wave = Math.sin(t * 6.5) * 4;
+    ctx.fillStyle = passed ? '#F5C451' : '#E55B44';
+    ctx.beginPath();
+    ctx.moveTo(x, GROUND_Y - 70);
+    ctx.quadraticCurveTo(x + 22, GROUND_Y - 73 + wave, x + 44, GROUND_Y - 62 + wave * 0.8);
+    ctx.quadraticCurveTo(x + 22, GROUND_Y - 54 + wave, x, GROUND_Y - 52);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.font = '700 10px system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(255,250,238,0.92)';
+    ctx.textAlign = 'center';
+    ctx.fillText(`BEST ${bestMeters}m`, x + 16, GROUND_Y - 78);
+    ctx.restore();
+  }
+
+  _drawHints(ctx, hints, viewLeft, viewRight, t, biome) {
+    ctx.save();
+    ctx.textAlign = 'center';
+    for (const h of hints) {
+      if (h.x < viewLeft - 80 || h.x > viewRight + 80) continue;
+      const bob = Math.sin(t * 2.5 + h.x * 0.02) * 3;
+      const y = h.y + bob;
+
+      // Soft warm pill backdrop for maximum contrast across skies
+      ctx.fillStyle = biome.nightFactor > 0.4 ? 'rgba(14, 24, 30, 0.56)' : 'rgba(28, 37, 36, 0.48)';
+      this._roundedRectPath(ctx, h.x - 76, y - 22, 152, h.subtext ? 44 : 28, 12);
+      ctx.fill();
+
+      ctx.font = '700 14px "Hiragino Mincho ProN", "Yu Mincho", serif';
+      ctx.fillStyle = '#FFF9EC';
+      ctx.fillText(h.text, h.x, y - 3);
+
+      if (h.subtext) {
+        ctx.font = '500 10.5px "Hiragino Kaku Gothic ProN", system-ui, sans-serif';
+        ctx.fillStyle = 'rgba(255, 232, 174, 0.92)';
+        ctx.fillText(h.subtext, h.x, y + 14);
+      }
+    }
+    ctx.restore();
+  }
+
+  _drawGhost(ctx, pos, skin, t) {
+    ctx.save();
+    ctx.translate(pos.x, pos.y);
+    ctx.globalAlpha = 0.34 + 0.08 * Math.sin(t * 5);
+    ctx.fillStyle = '#E8F7F4';
+    ctx.beginPath();
+    ctx.ellipse(0, -14, 14, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.font = '700 9px system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.textAlign = 'center';
+    ctx.fillText('BEST', 0, -33);
+    ctx.restore();
+  }
+
+  _drawOrbitingOrbs(ctx, engine, biome, t) {
+    const sim = engine.sim;
+    const orbs = engine.orbs;
+    const skin = engine.skin;
+
+    ctx.save();
+    for (let i = 0; i < orbs.length; i++) {
+      const orb = orbs[i];
+      const active = i < sim.pips;
+      const isRecharging = i === sim.pips && sim.rechargeProgress > 0;
+      const r = 4.6 * orb.scale;
+
+      if (active) {
+        const g = ctx.createRadialGradient(orb.x, orb.y, 1, orb.x, orb.y, r * 3.1);
+        g.addColorStop(0, skin.glowColor);
+        g.addColorStop(1, 'rgba(255,220,120,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(orb.x, orb.y, r * 3.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#FFFDF5';
+        ctx.beginPath();
+        ctx.arc(orb.x, orb.y, r, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Faint translucent empty slot ring (+ recharge arc if refilling!)
+        ctx.strokeStyle = 'rgba(255, 250, 236, 0.35)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(orb.x, orb.y, 3.8, 0, Math.PI * 2);
+        ctx.stroke();
+
+        if (isRecharging) {
+          ctx.strokeStyle = skin.glowColor;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(
+            orb.x,
+            orb.y,
+            4.2,
+            -Math.PI / 2,
+            -Math.PI / 2 + Math.PI * 2 * sim.rechargeProgress
+          );
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  _drawCreature(ctx, engine, biome, t) {
+    const sim = engine.sim;
+    const p = sim.player;
+    const skin = engine.skin;
+    const isDead = sim.phase === 'gameover';
+
+    ctx.save();
+
+    // 1. Dynamic ground contact shadow (shrinks softly with jump altitude)
+    const altitude = Math.max(0, GROUND_Y - p.y);
+    if (altitude < 185 && p.y <= GROUND_Y + 6) {
+      const shadowScale = Math.max(0.25, 1 - altitude / 190);
+      ctx.fillStyle = `rgba(14, 20, 22, ${0.28 * shadowScale})`;
+      ctx.beginPath();
+      ctx.ellipse(p.x, GROUND_Y + 1, 15 * shadowScale, 4 * shadowScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 2. Flowing Verlet Ribbon Scarf!
+    if (engine.scarf.length >= 2) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (let i = 0; i < engine.scarf.length - 1; i++) {
+        const a = engine.scarf[i];
+        const b = engine.scarf[i + 1];
+        const frac = 1 - i / engine.scarf.length;
+        ctx.strokeStyle = skin.accentColor;
+        ctx.lineWidth = 1.6 + frac * 5.2;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 3. Flow-state golden aura when holding x3+ close-call combo!
+    if (sim.combo >= 3 && !isDead) {
+      const auraR = 26 + Math.sin(t * 10) * 3;
+      const ag = ctx.createRadialGradient(p.x, p.y - 15, 6, p.x, p.y - 15, auraR);
+      ag.addColorStop(0, sim.combo >= 5 ? 'rgba(255, 224, 102, 0.45)' : 'rgba(245, 152, 86, 0.35)');
+      ag.addColorStop(1, 'rgba(255, 200, 100, 0)');
+      ctx.fillStyle = ag;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - 15, auraR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 4. Creature local transform (anchored at feet for crisp squash & stretch)
+    ctx.translate(p.x, p.y);
+    const tilt = p.grounded ? Math.sin(p.runCycle) * 0.06 : Math.max(-0.24, Math.min(0.28, p.vy * 0.00045));
+    ctx.rotate(tilt);
+    ctx.scale(p.scaleX, p.scaleY);
+
+    // Expressive little animated feet
+    const legSwing = p.grounded ? Math.sin(p.runCycle * 1.45) * 5.5 : 3.5;
+    ctx.strokeStyle = skin.outlineColor;
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-4, -5);
+    ctx.lineTo(-4 - legSwing, 0);
+    ctx.moveTo(4, -5);
+    ctx.lineTo(4 + legSwing, 0);
+    ctx.stroke();
+
+    // Soft rounded spirit body
+    ctx.fillStyle = skin.bodyColor;
+    ctx.strokeStyle = skin.outlineColor;
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.ellipse(0, -15, 15.5, 13.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Subtle warm belly shading
+    ctx.fillStyle = skin.bellyColor;
+    ctx.beginPath();
+    ctx.ellipse(1.5, -10.5, 10.5, 7.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Collar knot of the flowing scarf
+    ctx.fillStyle = skin.accentColor;
+    ctx.beginPath();
+    ctx.ellipse(-2, -10.5, 11.5, 3.2, -0.06, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Unique Skin Headpiece (Sprout / Flame / Drop / Moonhare / Sunfox)
+    this._drawSkinCrest(ctx, skin, t, p.vy);
+
+    // Expressive eyes + rosy cheek blush
+    ctx.fillStyle = 'rgba(235, 118, 96, 0.38)';
+    ctx.beginPath();
+    ctx.ellipse(9.5, -14.2, 3.1, 1.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (isDead) {
+      // Comedic startled X eyes
+      ctx.strokeStyle = skin.eyeColor;
+      ctx.lineWidth = 2;
+      for (const ex of [3.5, 10.2]) {
+        ctx.beginPath();
+        ctx.moveTo(ex - 2.3, -20.3);
+        ctx.lineTo(ex + 2.3, -15.7);
+        ctx.moveTo(ex + 2.3, -20.3);
+        ctx.lineTo(ex - 2.3, -15.7);
+        ctx.stroke();
+      }
+    } else if (p.blinking) {
+      ctx.strokeStyle = skin.eyeColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(2, -18);
+      ctx.lineTo(6.2, -18);
+      ctx.moveTo(8.8, -18);
+      ctx.lineTo(12.6, -18);
+      ctx.stroke();
+    } else {
+      // Bright alert eyes looking forward!
+      ctx.fillStyle = skin.eyeColor;
+      ctx.beginPath();
+      ctx.ellipse(4.4, -18.2, 2.2, 2.8, 0, 0, Math.PI * 2);
+      ctx.ellipse(10.6, -18.2, 2.1, 2.7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Twinkling eye highlights
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(5.1, -19.2, 0.9, 0, Math.PI * 2);
+      ctx.arc(11.2, -19.2, 0.85, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  _drawSkinCrest(ctx, skin, t, vy) {
+    const sway = Math.sin(t * 7) * 2.2 - Math.max(-4, Math.min(4, vy * 0.008));
+    ctx.save();
+    if (skin.earStyle === 'sprout') {
+      // Two lively forest sprout leaves on top!
+      ctx.strokeStyle = skin.outlineColor;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(0, -28);
+      ctx.quadraticCurveTo(-2 + sway * 0.4, -34, -1 + sway, -38);
+      ctx.stroke();
+
+      ctx.fillStyle = skin.sproutColor;
+      ctx.beginPath();
+      ctx.ellipse(-6 + sway, -38, 6.2, 3.1, -0.45, 0, Math.PI * 2);
+      ctx.ellipse(4 + sway, -37, 5.2, 2.7, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (skin.earStyle === 'flame') {
+      // Glowing lantern ember tuft
+      ctx.fillStyle = skin.accentColor;
+      ctx.beginPath();
+      ctx.moveTo(-5, -27);
+      ctx.quadraticCurveTo(-1 + sway, -44, 5, -27);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = skin.sproutColor;
+      ctx.beginPath();
+      ctx.moveTo(-2.5, -27);
+      ctx.quadraticCurveTo(0 + sway * 0.7, -38, 3, -27);
+      ctx.closePath();
+      ctx.fill();
+    } else if (skin.earStyle === 'drop') {
+      // Translucent dewdrop top point
+      ctx.fillStyle = skin.sproutColor;
+      ctx.beginPath();
+      ctx.moveTo(-6, -26);
+      ctx.quadraticCurveTo(0 + sway * 0.5, -42, 6, -26);
+      ctx.closePath();
+      ctx.fill();
+    } else if (skin.earStyle === 'hare') {
+      // Tall moon-hare ears + golden crescent on forehead
+      ctx.fillStyle = skin.bodyColor;
+      ctx.strokeStyle = skin.outlineColor;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(-5 + sway * 0.6, -34, 3.6, 9.5, -0.22, 0, Math.PI * 2);
+      ctx.ellipse(2 + sway * 0.5, -34, 3.4, 9.2, 0.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Golden crescent
+      ctx.fillStyle = skin.accentColor;
+      ctx.beginPath();
+      ctx.arc(6.5, -23.5, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (skin.earStyle === 'fox') {
+      // Pointed shrine-fox ears
+      ctx.fillStyle = skin.bodyColor;
+      ctx.strokeStyle = skin.outlineColor;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-10, -24);
+      ctx.lineTo(-11 + sway * 0.4, -37);
+      ctx.lineTo(-2, -28);
+      ctx.closePath();
+      ctx.moveTo(-1, -28);
+      ctx.lineTo(4 + sway * 0.4, -37);
+      ctx.lineTo(8, -25);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = skin.accentColor;
+      ctx.beginPath();
+      ctx.moveTo(-9, -26);
+      ctx.lineTo(-9.5 + sway * 0.3, -33);
+      ctx.lineTo(-4.5, -27.5);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  _drawSlashEffects(ctx, effects) {
+    for (const s of effects) {
+      const p = s.life / s.maxLife;
+      const alpha = Math.max(0, 1 - p);
+      ctx.save();
+      if (s.kind === 'air_ring') {
+        ctx.strokeStyle = s.color;
+        ctx.globalAlpha = alpha * 0.85;
+        ctx.lineWidth = 2.6 * (1 - p * 0.6);
+        ctx.beginPath();
+        ctx.ellipse(s.x, s.y, 12 + p * 28, 4.5 + p * 9, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (s.kind === 'shrine_ring') {
+        ctx.strokeStyle = s.color;
+        ctx.globalAlpha = alpha * 0.7;
+        ctx.lineWidth = 3 * (1 - p * 0.5);
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 16 + p * 82, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (s.kind === 'close_slash') {
+        // Dramatic razor-thin light arc between player and hazard!
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = s.color;
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = (s.isPerfect ? 4.2 : 2.8) * (1 - p * 0.5);
+        ctx.beginPath();
+        ctx.arc(s.playerX, s.playerY, 22 + p * (s.isPerfect ? 52 : 34), -0.9, 1.35);
+        ctx.stroke();
+
+        // Crisp diagonal wind-slash streak
+        ctx.beginPath();
+        ctx.moveTo(s.x - 16 - p * 18, s.y + 12);
+        ctx.lineTo(s.playerX + 18 + p * 26, s.playerY - 18 - p * 12);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  _drawParticles(ctx, particles) {
+    for (const pt of particles) {
+      const p = pt.life / pt.maxLife;
+      const alpha = Math.max(0, 1 - p);
+      ctx.save();
+      if (pt.glow) ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.size * (1 - p * 0.45), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  _drawCallouts(ctx, callouts, screenLeftWorld, screenRightWorld) {
+    ctx.save();
+    ctx.textAlign = 'center';
+    const minX = screenLeftWorld + 114;
+    const maxX = Math.max(minX, screenRightWorld - 114);
+    for (const c of callouts) {
+      const p = c.life / c.maxLife;
+      const pop = p < 0.14 ? 0.6 + (p / 0.14) * 0.52 : p < 0.25 ? 1.12 - ((p - 0.14) / 0.11) * 0.12 : 1;
+      const alpha = p > 0.72 ? Math.max(0, 1 - (p - 0.72) / 0.28) : 1;
+      const clampedX = Math.max(minX, Math.min(maxX, c.x));
+
+      ctx.save();
+      ctx.translate(clampedX, c.y);
+      ctx.scale(c.scale * pop, c.scale * pop);
+      ctx.globalAlpha = alpha;
+
+      ctx.font = '800 18px "Hiragino Mincho ProN", "Yu Mincho", serif';
+      ctx.lineWidth = 4.2;
+      ctx.strokeStyle = 'rgba(20, 26, 28, 0.82)';
+      ctx.strokeText(c.text, 0, 0);
+      ctx.fillStyle = c.color;
+      ctx.fillText(c.text, 0, 0);
+
+      if (c.subtext) {
+        ctx.font = '700 11px "Hiragino Kaku Gothic ProN", system-ui, sans-serif';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(20, 26, 28, 0.8)';
+        ctx.strokeText(c.subtext, 0, 16);
+        ctx.fillStyle = '#FFE9B2';
+        ctx.fillText(c.subtext, 0, 16);
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  _drawPipSparks(ctx, sparks, cam, playerScreenX, originY) {
+    if (sparks.length === 0) return;
+    const targetX = this.viewW * 0.5;
+    const targetY = 34;
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const sp of sparks) {
+      const t = sp.life / sp.maxLife;
+      const ease = 1 - Math.pow(1 - t, 3);
+      const sx = playerScreenX + (sp.startX - cam.x) * this.worldScale;
+      const sy = originY + sp.startY * this.worldScale;
+      // Graceful curved arc straight into top-center step pip HUD!
+      const ctrlX = (sx + targetX) * 0.5 - 45;
+      const ctrlY = Math.min(sy, targetY) - 60;
+      const inv = 1 - ease;
+      const x = inv * inv * sx + 2 * inv * ease * ctrlX + ease * ease * targetX;
+      const y = inv * inv * sy + 2 * inv * ease * ctrlY + ease * ease * targetY;
+
+      const g = ctx.createRadialGradient(x, y, 1, x, y, 16);
+      g.addColorStop(0, '#FFF8D6');
+      g.addColorStop(0.5, 'rgba(245, 196, 81, 0.7)');
+      g.addColorStop(1, 'rgba(245, 196, 81, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, 16, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  _drawAmbientMotes(ctx, biome, camX, t) {
+    const w = this.viewW;
+    const h = this.viewH;
+    ctx.save();
+    if (biome.nightFactor > 0.4) ctx.globalCompositeOperation = 'lighter';
+    for (const m of this.motes) {
+      const mx = (((m.x * w - camX * 0.25 - t * m.speedX) % w) + w) % w;
+      const my = (m.y * h * 0.82) + Math.sin(t * 1.8 + m.phase) * 14;
+      const pulse = 0.4 + 0.6 * Math.sin(t * 2.6 + m.phase);
+      const alpha = (biome.nightFactor > 0.4 ? 0.68 : 0.34) * pulse;
+      ctx.fillStyle = rgb(biome.ambientParticle, alpha);
+      ctx.beginPath();
+      ctx.arc(mx, my, m.r * (biome.nightFactor > 0.4 ? 1.35 : 1), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  _drawForegroundBokeh(ctx, biome, camX) {
+    const w = this.viewW;
+    const h = this.viewH;
+    const span = 520;
+    const offset = camX * 1.35;
+    const first = Math.floor(offset / span) - 1;
+    const count = Math.ceil(w / span) + 2;
+
+    ctx.save();
+    ctx.fillStyle = rgb(biome.groundDeep, 0.52);
+    for (let i = 0; i < count; i++) {
+      const idx = first + i;
+      const sx = idx * span - offset;
+      const size = 28 + (Math.abs(idx * 23) % 24);
+      ctx.beginPath();
+      ctx.ellipse(sx, h + 6, size * 1.4, size * 0.72, -0.18, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  _drawVignetteAndFlash(ctx, cam, biome, combo) {
+    const w = this.viewW;
+    const h = this.viewH;
+
+    // Gentle framing vignette
+    const vig = ctx.createRadialGradient(w * 0.5, h * 0.48, Math.min(w, h) * 0.38, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, `rgba(12, 18, 22, ${0.22 + biome.nightFactor * 0.16})`);
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle warm edge energy glow at x3+ Flow Combo!
+    if (combo >= 3) {
+      const flowGrad = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.42, w * 0.5, h * 0.5, Math.max(w, h) * 0.74);
+      flowGrad.addColorStop(0, 'rgba(245, 196, 81, 0)');
+      flowGrad.addColorStop(1, combo >= 5 ? 'rgba(245, 196, 81, 0.18)' : 'rgba(232, 114, 72, 0.12)');
+      ctx.fillStyle = flowGrad;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // Impact / close-call screen flash
+    if (cam.flashAlpha > 0.005) {
+      ctx.save();
+      ctx.globalAlpha = cam.flashAlpha;
+      ctx.fillStyle = cam.flashColor;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+  }
+
+  _roundedRectPath(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w * 0.5, h * 0.5);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+    ctx.lineTo(x + w, y + h - rr);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    ctx.lineTo(x + rr, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+    ctx.lineTo(x, y + rr);
+    ctx.quadraticCurveTo(x, y, x + rr, y);
+    ctx.closePath();
+  }
+}
+
+// ===== src/ui/hud.js =====
+/**
+ * UI & HUD Controller for 「あと一歩」.
+ * Keeps DOM updates lightweight (dirty-checked), manages Title / Pause / Game Over overlays,
+ * Skins Wardrobe modal, and the GDD 4-Mode Rule Verification Lab modal.
+ */
+
+
+const RING_RADIUS = 9.5;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
+class HudController {
+  constructor(engine, sound) {
+    this.engine = engine;
+    this.sound = sound;
+    this.openModalId = null;
+
+    // Cache DOM references
+    this.el = {
+      hud: document.getElementById('hud'),
+      distance: document.getElementById('hud-distance'),
+      bestBadge: document.getElementById('hud-best-badge'),
+      biome: document.getElementById('hud-biome'),
+      modeTag: document.getElementById('hud-mode-tag'),
+      comboBox: document.getElementById('hud-combo'),
+      comboLabel: document.getElementById('hud-combo-label'),
+      comboFill: document.getElementById('hud-combo-fill'),
+      pips: document.getElementById('hud-pips'),
+      score: document.getElementById('hud-score'),
+      iconSoundOn: document.getElementById('icon-sound-on'),
+      iconSoundOff: document.getElementById('icon-sound-off'),
+
+      screenTitle: document.getElementById('screen-title'),
+      titleBestDist: document.getElementById('title-best-dist'),
+      titleBestScore: document.getElementById('title-best-score'),
+      titleModeName: document.getElementById('title-mode-name'),
+      titleSkinCount: document.getElementById('title-skin-count'),
+      titleMuteLabel: document.getElementById('title-mute-label'),
+
+      screenPause: document.getElementById('screen-pause'),
+      screenGameover: document.getElementById('screen-gameover'),
+      goHeadline: document.getElementById('go-headline'),
+      goDetail: document.getElementById('go-detail'),
+      goDistance: document.getElementById('go-distance'),
+      goNewBest: document.getElementById('go-new-best'),
+      goRankBadge: document.getElementById('go-rank-badge'),
+      goRankGrade: document.getElementById('go-rank-grade'),
+      goRankLabel: document.getElementById('go-rank-label'),
+      goScore: document.getElementById('go-score'),
+      goCloseCalls: document.getElementById('go-close-calls'),
+      goMaxCombo: document.getElementById('go-max-combo'),
+      goBestDist: document.getElementById('go-best-dist'),
+      goUnlockBanner: document.getElementById('go-unlock-banner'),
+      goUnlockName: document.getElementById('go-unlock-name'),
+      btnEquipUnlock: document.getElementById('btn-equip-unlock'),
+
+      modalSkins: document.getElementById('modal-skins'),
+      skinsGrid: document.getElementById('skins-grid'),
+      modalRules: document.getElementById('modal-rules'),
+      modesList: document.getElementById('modes-list'),
+      modalHowto: document.getElementById('modal-howto'),
+      toggleBgm: document.getElementById('toggle-bgm'),
+      toggleGhost: document.getElementById('toggle-ghost'),
+    };
+
+    // Cached render state to avoid unnecessary DOM thrash
+    this._lastPhase = null;
+    this._lastDist = -1;
+    this._lastScore = -1;
+    this._lastBiome = '';
+    this._lastMaxPips = -1;
+    this._lastPips = -1;
+    this._lastCombo = -1;
+    this._pipNodes = [];
+    this._pendingUnlockSkinId = null;
+
+    this._bindEvents();
+    this.syncStaticUI();
+  }
+
+  _bindEvents() {
+    const startAction = () => {
+      this.sound.unlock();
+      this.closeAllModals();
+      this.engine.startRun();
+    };
+
+    document.getElementById('btn-start').addEventListener('click', startAction);
+    document.getElementById('btn-retry').addEventListener('click', startAction);
+    document.getElementById('btn-pause-retry').addEventListener('click', startAction);
+    document.getElementById('btn-resume').addEventListener('click', () => {
+      this.sound.unlock();
+      this.engine.togglePause();
+    });
+
+    const toTitle = () => {
+      this.closeAllModals();
+      this.engine.returnToTitle();
+      this.sound.stopAmbient();
+      this.syncStaticUI();
+    };
+    document.getElementById('btn-pause-title').addEventListener('click', toTitle);
+    document.getElementById('btn-go-title').addEventListener('click', toTitle);
+
+    document.getElementById('btn-hud-pause').addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.engine.togglePause();
+    });
+
+    const toggleMute = (e) => {
+      if (e) e.stopPropagation();
+      this.sound.unlock();
+      const muted = this.engine.toggleMute();
+      this.sound.setMuted(muted);
+      this._syncSoundUI();
+    };
+    document.getElementById('btn-hud-mute').addEventListener('click', toggleMute);
+    document.getElementById('btn-title-mute').addEventListener('click', toggleMute);
+
+    // Modals
+    document.getElementById('btn-open-skins').addEventListener('click', () => this.openModal('modal-skins'));
+    document.getElementById('btn-go-skins').addEventListener('click', () => this.openModal('modal-skins'));
+    document.getElementById('btn-open-rules').addEventListener('click', () => this.openModal('modal-rules'));
+    document.getElementById('btn-go-rules').addEventListener('click', () => this.openModal('modal-rules'));
+    document.getElementById('btn-open-howto').addEventListener('click', () => this.openModal('modal-howto'));
+
+    document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+      btn.addEventListener('click', () => this.closeAllModals());
+    });
+
+    // Click backdrop to close modals
+    [this.el.modalSkins, this.el.modalRules, this.el.modalHowto].forEach((modal) => {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) this.closeAllModals();
+      });
+    });
+
+    // Tapping empty space around Game Over card also instant-retries after 280ms!
+    this.el.screenGameover.addEventListener('pointerdown', (e) => {
+      if (e.target === this.el.screenGameover && this.engine.sim.deathTimer >= 0.28) {
+        this.sound.unlock();
+        this.engine.startRun();
+      }
+    });
+
+    // Quick-equip newly unlocked skin right from Game Over
+    this.el.btnEquipUnlock.addEventListener('click', () => {
+      if (this._pendingUnlockSkinId) {
+        this.engine.setSkin(this._pendingUnlockSkinId);
+        this.el.btnEquipUnlock.textContent = '装備中 ✓';
+        this.el.btnEquipUnlock.disabled = true;
+      }
+    });
+
+    // Settings toggles
+    this.el.toggleBgm.addEventListener('change', () => {
+      this.sound.unlock();
+      const on = this.engine.toggleBgm();
+      this.sound.setBgmEnabled(on);
+    });
+    this.el.toggleGhost.addEventListener('change', () => {
+      this.engine.toggleGhost();
+    });
+  }
+
+  openModal(modalId) {
+    this.sound.unlock();
+    this.closeAllModals();
+    this.openModalId = modalId;
+    if (modalId === 'modal-skins') this._renderSkinsModal();
+    if (modalId === 'modal-rules') this._renderRulesModal();
+    const el = document.getElementById(modalId);
+    if (el) el.classList.remove('hidden');
+  }
+
+  closeAllModals() {
+    this.openModalId = null;
+    this.el.modalSkins.classList.add('hidden');
+    this.el.modalRules.classList.add('hidden');
+    this.el.modalHowto.classList.add('hidden');
+  }
+
+  hasOpenModal() {
+    return this.openModalId !== null;
+  }
+
+  syncStaticUI() {
+    const rec = this.engine.modeRecord;
+    this.el.titleBestDist.textContent = `${rec.bestDistance}m`;
+    this.el.titleBestScore.textContent = rec.bestScore.toLocaleString();
+    this.el.titleModeName.textContent = this.engine.mode.shortName;
+    this.el.titleSkinCount.textContent = `${this.engine.save.unlockedSkins.length}/${SKINS.length}`;
+    this.el.toggleBgm.checked = this.engine.save.bgmEnabled;
+    this.el.toggleGhost.checked = this.engine.save.ghostEnabled;
+    this._syncSoundUI();
+  }
+
+  _syncSoundUI() {
+    const muted = this.engine.save.muted;
+    this.el.iconSoundOn.classList.toggle('hidden', muted);
+    this.el.iconSoundOff.classList.toggle('hidden', !muted);
+    this.el.titleMuteLabel.textContent = muted ? '音声 OFF' : '音声 ON';
+  }
+
+  _ensurePipSlots(maxPips) {
+    if (this._lastMaxPips === maxPips) return;
+    this._lastMaxPips = maxPips;
+    this.el.pips.innerHTML = '';
+    this._pipNodes = [];
+
+    for (let i = 0; i < maxPips; i++) {
+      const slot = document.createElement('div');
+      slot.className = 'pip-slot';
+      slot.innerHTML = `
+        <svg class="pip-ring" viewBox="0 0 22 22">
+          <circle cx="11" cy="11" r="${RING_RADIUS}" stroke-dasharray="${RING_CIRCUMFERENCE.toFixed(2)}" stroke-dashoffset="${RING_CIRCUMFERENCE.toFixed(2)}"></circle>
+        </svg>
+        <span class="pip-core"></span>
+      `;
+      this.el.pips.appendChild(slot);
+      this._pipNodes.push({
+        slot,
+        ringCircle: slot.querySelector('circle'),
+      });
+    }
+  }
+
+  triggerEmptyPipShake() {
+    this.el.pips.classList.remove('shake');
+    // Force reflow for crisp repeated shake
+    void this.el.pips.offsetWidth;
+    this.el.pips.classList.add('shake');
+  }
+
+  update(biome) {
+    const sim = this.engine.sim;
+    const phase = sim.phase;
+
+    // Phase screen visibility transitions
+    if (phase !== this._lastPhase) {
+      this._lastPhase = phase;
+      this.el.screenTitle.classList.toggle('hidden', phase !== 'title');
+      this.el.hud.classList.toggle('hidden', phase === 'title');
+      this.el.screenPause.classList.toggle('hidden', phase !== 'paused');
+      this.el.screenGameover.classList.toggle('hidden', phase !== 'gameover');
+
+      if (phase === 'title') {
+        this.syncStaticUI();
+      } else if (phase === 'playing') {
+        this._lastDist = -1;
+        this._lastScore = -1;
+        this._lastPips = -1;
+        this.el.modeTag.textContent = sim.mode.shortName;
+        this.el.bestBadge.textContent = `BEST ${sim.bestDistanceAtStart}m`;
+      } else if (phase === 'gameover') {
+        this._populateGameOver();
+      }
+    }
+
+    if (phase !== 'playing') return;
+
+    // Update Distance
+    const dist = Math.floor(sim.distanceMeters);
+    if (dist !== this._lastDist) {
+      this._lastDist = dist;
+      this.el.distance.textContent = String(dist);
+    }
+
+    // Update Score
+    if (sim.score !== this._lastScore) {
+      this._lastScore = sim.score;
+      this.el.score.textContent = sim.score.toLocaleString();
+    }
+
+    // Update Biome label
+    if (biome && biome.name !== this._lastBiome) {
+      this._lastBiome = biome.name;
+      this.el.biome.textContent = biome.name;
+    }
+
+    // Update Step Pips & Recharge Ring
+    this._ensurePipSlots(sim.mode.maxPips);
+    for (let i = 0; i < this._pipNodes.length; i++) {
+      const node = this._pipNodes[i];
+      const active = i < sim.pips;
+      node.slot.classList.toggle('active', active);
+
+      const isRecharging = i === sim.pips && sim.rechargeProgress > 0;
+      const offset = isRecharging
+        ? RING_CIRCUMFERENCE * (1 - sim.rechargeProgress)
+        : RING_CIRCUMFERENCE;
+      node.ringCircle.setAttribute('stroke-dashoffset', offset.toFixed(2));
+    }
+
+    // Update Combo Indicator
+    if (sim.combo > 0) {
+      this.el.comboBox.classList.remove('hidden');
+      if (sim.combo !== this._lastCombo) {
+        this._lastCombo = sim.combo;
+        this.el.comboLabel.textContent =
+          sim.combo >= 5 ? `神一歩 MAX ×${sim.combo}` : `あと一歩 ×${sim.combo}`;
+      }
+      const pct = Math.max(0, Math.min(100, (sim.comboTimer / PHYSICS.COMBO_WINDOW) * 100));
+      this.el.comboFill.style.width = `${pct.toFixed(1)}%`;
+    } else if (this._lastCombo !== 0) {
+      this._lastCombo = 0;
+      this.el.comboBox.classList.add('hidden');
+    }
+  }
+
+  _populateGameOver() {
+    const sum = this.engine.lastRunSummary;
+    if (!sum) return;
+
+    this.el.distance.textContent = String(sum.distance);
+    this.el.score.textContent = sum.score.toLocaleString();
+    this.el.goHeadline.textContent = sum.diagnosis?.headline || 'あと一歩及ばず…！';
+    this.el.goDetail.textContent = sum.diagnosis?.detail || '';
+    this.el.goDistance.textContent = String(sum.distance);
+    this.el.goNewBest.classList.toggle('hidden', !sum.isNewBestDistance);
+
+    this.el.goRankGrade.textContent = sum.rank.grade;
+    this.el.goRankGrade.style.color = sum.rank.color;
+    this.el.goRankLabel.textContent = sum.rank.label;
+
+    this.el.goScore.textContent = sum.score.toLocaleString();
+    this.el.goCloseCalls.textContent = `${sum.closeCalls}回`;
+    this.el.goMaxCombo.textContent = `×${sum.maxCombo}`;
+    this.el.goBestDist.textContent = `${sum.bestDistance}m`;
+
+    if (sum.newlyUnlockedSkins && sum.newlyUnlockedSkins.length > 0) {
+      const unlocked = sum.newlyUnlockedSkins[0];
+      this._pendingUnlockSkinId = unlocked.id;
+      this.el.goUnlockName.textContent = `${unlocked.name}（${unlocked.subtitle}）`;
+      this.el.btnEquipUnlock.textContent = '着替える';
+      this.el.btnEquipUnlock.disabled = false;
+      this.el.goUnlockBanner.classList.remove('hidden');
+    } else {
+      this._pendingUnlockSkinId = null;
+      this.el.goUnlockBanner.classList.add('hidden');
+    }
+
+    this.syncStaticUI();
+  }
+
+  _renderSkinsModal() {
+    const unlocked = this.engine.save.unlockedSkins;
+    const selected = this.engine.save.selectedSkinId;
+    this.el.skinsGrid.innerHTML = '';
+
+    for (const sk of SKINS) {
+      const isUnlocked = unlocked.includes(sk.id);
+      const isSelected = sk.id === selected;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `skin-card${isSelected ? ' selected' : ''}${!isUnlocked ? ' locked' : ''}`;
+      card.disabled = !isUnlocked;
+
+      card.innerHTML = `
+        <div class="skin-swatch-row">
+          <span class="skin-avatar" style="background:${sk.bodyColor};border-color:${sk.outlineColor};">
+            <span class="skin-avatar-accent" style="background:${sk.accentColor};"></span>
+          </span>
+          <span class="skin-status">${isSelected ? '使用中' : isUnlocked ? '解放済' : '未解放'}</span>
+        </div>
+        <div class="skin-name">${sk.name}</div>
+        <div class="skin-sub">${sk.subtitle}</div>
+        <div class="skin-unlock">${isUnlocked ? 'クリックで選択' : `条件: ${sk.unlockHint}`}</div>
+      `;
+
+      if (isUnlocked) {
+        card.addEventListener('click', () => {
+          this.engine.setSkin(sk.id);
+          this._renderSkinsModal();
+        });
+      }
+      this.el.skinsGrid.appendChild(card);
+    }
+  }
+
+  _renderRulesModal() {
+    const selectedId = this.engine.save.selectedModeId;
+    this.el.modesList.innerHTML = '';
+
+    for (const mode of Object.values(RESOURCE_MODES)) {
+      const rec = this.engine.save.modes[mode.id] || { bestDistance: 0, bestScore: 0 };
+      const isSelected = mode.id === selectedId;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `mode-card${isSelected ? ' selected' : ''}`;
+
+      card.innerHTML = `
+        <div class="mode-top">
+          <div class="mode-title-group">
+            <span class="mode-name">${mode.name}</span>
+            <span class="mode-badge">${mode.badge}</span>
+          </div>
+          <span class="mode-record">BEST ${rec.bestDistance}m</span>
+        </div>
+        <p class="mode-desc">${mode.description}</p>
+      `;
+
+      card.addEventListener('click', () => {
+        this.engine.setMode(mode.id);
+        this.syncStaticUI();
+        this._renderRulesModal();
+      });
+
+      this.el.modesList.appendChild(card);
+    }
+  }
+}
+
+// ===== src/main.js =====
+/**
+ * Entry point & main loop bootstrap for 「あと一歩」.
+ * Wires zero-latency pointer/keyboard input, HiDPI resize observer,
+ * procedural Web Audio, haptics, and 60fps+ requestAnimationFrame rendering.
+ */
+
+
+
+
+
+function boot() {
+  const canvas = document.getElementById('game-canvas');
+  if (!canvas) return;
+
+  const sound = new SoundEngine();
+  let hud = null;
+
+  const engine = new GameEngine({
+    onEvent(ev) {
+      sound.handleEvent(ev);
+
+      if (ev.type === 'jump_empty' && hud) {
+        hud.triggerEmptyPipShake();
+        if (navigator.vibrate) navigator.vibrate(14);
+      } else if (ev.type === 'close_call') {
+        if (navigator.vibrate) navigator.vibrate(ev.quality === 'perfect' ? [12, 24, 16] : 10);
+      } else if (ev.type === 'death') {
+        if (navigator.vibrate) navigator.vibrate(28);
+      }
+    },
+  });
+
+  // Sync persisted audio preferences
+  sound.setMuted(engine.save.muted);
+  sound.setBgmEnabled(engine.save.bgmEnabled);
+
+  const renderer = new GameRenderer(canvas);
+  hud = new HudController(engine, sound);
+
+  // Responsive HiDPI canvas sizing
+  const handleResize = () => {
+    const shell = document.getElementById('app');
+    const rect = shell ? shell.getBoundingClientRect() : { width: window.innerWidth, height: window.innerHeight };
+    renderer.resize(rect.width, rect.height, window.devicePixelRatio || 1);
+  };
+  handleResize();
+  window.addEventListener('resize', handleResize);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(handleResize).observe(document.getElementById('app'));
+  }
+
+  // Zero-latency primary one-button tap input on Canvas
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    if (hud.hasOpenModal()) return;
+    sound.unlock();
+
+    if (engine.sim.phase === 'playing') {
+      e.preventDefault();
+      engine.triggerTap();
+    } else if (engine.sim.phase === 'gameover') {
+      engine.triggerTap();
+    }
+  });
+
+  // Keyboard controls (Space / ArrowUp / W for primary hop & instant retry; P / Esc for pause)
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+
+    if (e.code === 'Escape') {
+      if (hud.hasOpenModal()) {
+        hud.closeAllModals();
+        return;
+      }
+      if (engine.sim.phase === 'playing' || engine.sim.phase === 'paused') {
+        engine.togglePause();
+      }
+      return;
+    }
+
+    if (e.code === 'KeyP') {
+      if (!hud.hasOpenModal() && (engine.sim.phase === 'playing' || engine.sim.phase === 'paused')) {
+        engine.togglePause();
+      }
+      return;
+    }
+
+    if (e.code === 'KeyM') {
+      sound.unlock();
+      const muted = engine.toggleMute();
+      sound.setMuted(muted);
+      hud.syncStaticUI();
+      return;
+    }
+
+    if (hud.hasOpenModal()) return;
+
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Enter') {
+      e.preventDefault();
+      sound.unlock();
+
+      if (engine.sim.phase === 'title') {
+        engine.startRun();
+      } else if (engine.sim.phase === 'playing') {
+        engine.triggerTap();
+      } else if (engine.sim.phase === 'gameover') {
+        engine.triggerTap();
+      } else if (engine.sim.phase === 'paused' && e.code === 'Enter') {
+        engine.togglePause();
+      }
+    }
+  });
+
+  // Pause automatically if user switches browser tab mid-run so they never die unfairly!
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && engine.sim.phase === 'playing') {
+      engine.togglePause();
+    }
+  });
+
+  // Expose debug handle on window for automated playtesting & inspection
+  window.__ATO_IPPO__ = { engine, renderer, sound, hud };
+
+  // Silky 60Hz/120Hz rAF loop
+  let lastTime = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+    lastTime = now;
+
+    engine.update(dt);
+    const biome = renderer.render(engine);
+    hud.update(biome);
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', boot);
+} else {
+  boot();
+}
+})();
+  </script>
+</body>
+</html>
