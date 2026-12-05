@@ -103,7 +103,7 @@ export const PATTERNS = [
     weight: 1.35,
     build(x, s) {
       const pre = Math.round(102 * s);
-      const gap = Math.round(54 * s);
+      const gap = Math.round(34 * s);
       const post = Math.round(124 * s);
       return {
         length: pre + 30 + gap + 30 + post,
@@ -172,18 +172,18 @@ export const PATTERNS = [
   {
     id: 'tall_pillar_vault',
     tier: 1,
-    minPips: 2, // Needs ground hop + air-step (二歩跳び!)
+    minPips: 2, // Height 108u > 102u single hop -> demands ground hop + air-step (二歩跳び!)
     weight: 1.15,
     build(x, s) {
-      const pre = Math.round(110 * s);
+      const pre = Math.round(128 * s);
       const post = Math.round(135 * s);
       return {
         length: pre + 38 + post,
         obstacles: [
-          { id: uid(), kind: 'pillar', x: x + pre, y: GROUND_Y - 120, width: 38, height: 120 },
+          { id: uid(), kind: 'pillar', x: x + pre, y: GROUND_Y - 108, width: 38, height: 108 },
         ],
         dews: [
-          { id: uid(), x: x + pre + 19, y: GROUND_Y - 158 },
+          { id: uid(), x: x + pre + 19, y: GROUND_Y - 148 },
         ],
       };
     },
@@ -235,7 +235,7 @@ export const PATTERNS = [
   {
     id: 'arch_duck_rock',
     tier: 2,
-    minPips: 1, // Low overhead archway! Single crisp hop clears rock & stays under arch; air-jump bonks!
+    minPips: 1, // Overhead archway: bottom at GROUND_Y - 146 (head peak of 1 hop = GROUND_Y - 130 -> clean 16u graze clearance; 2-step bonks!)
     weight: 1.35,
     build(x, s) {
       const pre = Math.round(104 * s);
@@ -245,8 +245,8 @@ export const PATTERNS = [
         length: pre + archW + post,
         obstacles: [
           { id: uid(), kind: 'rock', x: x + pre + Math.round(archW * 0.36), y: GROUND_Y - 38, width: 32, height: 38 },
-          // Hanging wooden torii beam: bottom edge at GROUND_Y - 118 (80u gap above rock; single hop apex ~102u!)
-          { id: uid(), kind: 'arch', x: x + pre, y: GROUND_Y - 220, width: archW, height: 102 },
+          // Hanging wooden torii beam: bottom edge at GROUND_Y - 146
+          { id: uid(), kind: 'arch', x: x + pre, y: GROUND_Y - 248, width: archW, height: 102 },
         ],
       };
     },
@@ -267,10 +267,10 @@ export const PATTERNS = [
           { id: uid(), kind: 'stone', x: x + pre, y: GROUND_Y - 64, width: platW, height: 18 },
         ],
         obstacles: [
-          { id: uid(), kind: 'pillar', x: x + pre + platW + gap, y: GROUND_Y - 122, width: 38, height: 122 },
+          { id: uid(), kind: 'pillar', x: x + pre + platW + gap, y: GROUND_Y - 112, width: 38, height: 112 },
         ],
         dews: [
-          { id: uid(), x: x + pre + platW + gap + 19, y: GROUND_Y - 156 },
+          { id: uid(), x: x + pre + platW + gap + 19, y: GROUND_Y - 148 },
         ],
       };
     },
@@ -332,7 +332,7 @@ export const PATTERNS = [
   {
     id: 'arch_brink_pit',
     tier: 3,
-    minPips: 1, // Archway over a brink pit: forces single low flat trajectory!
+    minPips: 1, // Archway over a brink pit: bottom at GROUND_Y - 146 -> 1 clean hop passes cleanly & awards graze; double-hop bonks!
     weight: 1.25,
     build(x, s) {
       const pre = Math.round(104 * s);
@@ -342,7 +342,7 @@ export const PATTERNS = [
         length: pre + pitW + post,
         pits: [{ id: uid(), x: x + pre, width: pitW }],
         obstacles: [
-          { id: uid(), kind: 'arch', x: x + pre - 8, y: GROUND_Y - 226, width: pitW + 16, height: 108 },
+          { id: uid(), kind: 'arch', x: x + pre - 8, y: GROUND_Y - 254, width: pitW + 16, height: 108 },
         ],
       };
     },

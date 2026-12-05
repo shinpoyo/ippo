@@ -282,6 +282,70 @@ describe('PatternDirector Solvability & Fairness Guarantees', () => {
     assert.ok(s200 > s0 && s200 < s2000);
     assert.ok(s2000 <= PHYSICS.BASE_SPEED + PHYSICS.SPEED_GAIN + 0.1);
   });
+
+  it('guarantees every single pattern in PATTERNS is comfortably passable by actual 120Hz physics at 1.0x and 1.4x speed', () => {
+    for (const pat of PATTERNS) {
+      for (const speedMult of [1.0, 1.4]) {
+        const built = pat.build(220, speedMult);
+        let passingSlots = 0;
+        for (let j1 = 200; j1 <= 220 + built.length - 40; j1 += 8) {
+          const j2List = pat.minPips === 1 ? [null] : Array.from({ length: 14 }, (_, k) => j1 + 45 + k * 24);
+          for (const j2 of j2List) {
+            const eng = new GameEngine({ storage: createMemoryStorage() });
+            eng.startRun(1);
+            eng.sim.pips = 3;
+            eng.sim.player.x = 120;
+            eng.sim.startX = speedMult > 1 ? 120 - 15000 : 120;
+            eng.sim.world = {
+              pits: (built.pits || []).map((p) => ({ ...p, closeEvaluated: false, landEvaluated: false })),
+              obstacles: (built.obstacles || []).map((o) => ({
+                ...o,
+                closeEvaluated: false,
+                brinkArmed: false,
+                brinkQuality: null,
+                minClearance: Infinity,
+                passed: false,
+              })),
+              platforms: (built.platforms || []).map((p) => ({
+                ...p,
+                baseY: p.baseY ?? p.y,
+                crumbleState: 'solid',
+                crumbleTimer: 0,
+                fallY: 0,
+                fallVy: 0,
+              })),
+              shrines: [],
+              dews: [],
+              hints: [],
+            };
+            let t1 = false;
+            let t2 = false;
+            for (let step = 0; step < 900 && eng.sim.phase === 'playing'; step++) {
+              if (!t1 && eng.sim.player.x >= j1) {
+                eng.triggerTap();
+                t1 = true;
+              }
+              if (j2 !== null && !t2 && eng.sim.player.x >= j2) {
+                eng.triggerTap();
+                t2 = true;
+              }
+              eng.update(FIXED_DT);
+              if (eng.sim.player.x > 220 + built.length) break;
+            }
+            if (eng.sim.phase === 'playing' && eng.sim.player.x > 220 + built.length) {
+              passingSlots++;
+              break;
+            }
+          }
+        }
+        const safeWindow = passingSlots * 8;
+        assert.ok(
+          safeWindow >= 48,
+          `Pattern "${pat.id}" at ${speedMult}x speed must have >= 48u safe jump window (got ${safeWindow}u)`
+        );
+      }
+    }
+  });
 });
 
 describe('Progression, Ghost Recording & Biomes', () => {
