@@ -1399,8 +1399,7 @@ const PHYSICS = {
   CLOSE_GRAZE_MARGIN: 20,   // Airborne vertical skim within 20u of obstacle/archway
   CLOSE_LAND_MARGIN: 22,    // Land within 22u of a pit's far edge
 
-  COMBO_WINDOW: 6.8,        // Seconds to maintain close-call combo
-  MAX_COMBO: 5,
+  COMBO_WINDOW: 6.8,        // Seconds to maintain close-call combo (counts indefinitely!)
 };
 
 /**
@@ -3005,7 +3004,7 @@ function stepPhysics(sim, dt, events) {
 }
 
 function triggerCloseCall(sim, quality, reason, fxX, fxY, events) {
-  sim.combo = Math.min(PHYSICS.MAX_COMBO, sim.combo + 1);
+  sim.combo += 1;
   sim.comboTimer = PHYSICS.COMBO_WINDOW;
   sim.closeCalls += 1;
   if (quality === 'perfect') sim.perfectCloseCalls += 1;
@@ -5899,8 +5898,11 @@ class HudController {
       this.el.comboBox.classList.remove('hidden');
       if (sim.combo !== this._lastCombo) {
         this._lastCombo = sim.combo;
-        this.el.comboLabel.textContent =
-          sim.combo >= 5 ? `神一歩 MAX ×${sim.combo}` : `あと一歩 ×${sim.combo}`;
+        const prefix =
+          sim.combo >= 20 ? '無双' :
+          sim.combo >= 10 ? '神域' :
+          sim.combo >= 5 ? '神一歩' : 'あと一歩';
+        this.el.comboLabel.textContent = `${prefix} ×${sim.combo}`;
       }
       const pct = Math.max(0, Math.min(100, (sim.comboTimer / PHYSICS.COMBO_WINDOW) * 100));
       this.el.comboFill.style.width = `${pct.toFixed(1)}%`;

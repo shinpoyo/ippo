@@ -44,8 +44,7 @@ export const PHYSICS = {
   CLOSE_GRAZE_MARGIN: 20,   // Airborne vertical skim within 20u of obstacle/archway
   CLOSE_LAND_MARGIN: 22,    // Land within 22u of a pit's far edge
 
-  COMBO_WINDOW: 6.8,        // Seconds to maintain close-call combo
-  MAX_COMBO: 5,
+  COMBO_WINDOW: 6.8,        // Seconds to maintain close-call combo (counts indefinitely!)
 };
 
 /**

@@ -297,8 +297,11 @@ export class HudController {
       this.el.comboBox.classList.remove('hidden');
       if (sim.combo !== this._lastCombo) {
         this._lastCombo = sim.combo;
-        this.el.comboLabel.textContent =
-          sim.combo >= 5 ? `神一歩 MAX ×${sim.combo}` : `あと一歩 ×${sim.combo}`;
+        const prefix =
+          sim.combo >= 20 ? '無双' :
+          sim.combo >= 10 ? '神域' :
+          sim.combo >= 5 ? '神一歩' : 'あと一歩';
+        this.el.comboLabel.textContent = `${prefix} ×${sim.combo}`;
       }
       const pct = Math.max(0, Math.min(100, (sim.comboTimer / PHYSICS.COMBO_WINDOW) * 100));
       this.el.comboFill.style.width = `${pct.toFixed(1)}%`;

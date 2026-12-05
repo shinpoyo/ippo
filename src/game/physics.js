@@ -553,7 +553,7 @@ export function stepPhysics(sim, dt, events) {
 }
 
 function triggerCloseCall(sim, quality, reason, fxX, fxY, events) {
-  sim.combo = Math.min(PHYSICS.MAX_COMBO, sim.combo + 1);
+  sim.combo += 1;
   sim.comboTimer = PHYSICS.COMBO_WINDOW;
   sim.closeCalls += 1;
   if (quality === 'perfect') sim.perfectCloseCalls += 1;

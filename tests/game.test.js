@@ -165,6 +165,35 @@ describe('Close-Call ("あと一歩") & Empathetic Death Diagnosis', () => {
     assert.ok(engine.sim.bonusScore >= 120);
   });
 
+  it('counts close-call combos indefinitely past 5 without capping', () => {
+    const engine = new GameEngine({ storage: createMemoryStorage() });
+    engine.startRun(102);
+    // Lay out 8 widely spaced pits and jump right at each pit's brink!
+    const pits = Array.from({ length: 8 }, (_, i) => ({
+      id: i + 1,
+      x: 240 + i * 320,
+      width: 90,
+      closeEvaluated: false,
+      landEvaluated: false,
+    }));
+    engine.sim.world = { pits, obstacles: [], platforms: [], shrines: [], dews: [], hints: [] };
+    engine.director.frontierX = 999999;
+
+    let nextPitIdx = 0;
+    for (let step = 0; step < 2600 && engine.sim.phase === 'playing'; step++) {
+      if (nextPitIdx < pits.length && engine.sim.player.x >= pits[nextPitIdx].x - 12) {
+        engine.triggerTap();
+        nextPitIdx++;
+      }
+      engine.update(FIXED_DT);
+      if (nextPitIdx >= pits.length && engine.sim.player.x > pits[pits.length - 1].x + 120) break;
+    }
+
+    assert.equal(engine.sim.phase, 'playing', 'Player should clear all 8 brink pits');
+    assert.equal(engine.sim.combo, 8, 'Combo must keep counting past 5 up to 8');
+    assert.equal(engine.sim.maxCombo, 8, 'maxCombo must track uncapped streaks');
+  });
+
   it('produces empathetic cm-level failure diagnosis on obstacle collision and empty-pip failure', () => {
     const engine = new GameEngine({ storage: createMemoryStorage() });
     engine.startRun(9);
