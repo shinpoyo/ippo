@@ -1121,7 +1121,7 @@ body {
           <span id="hud-mode-tag" class="hud-mode-tag">標準</span>
         </div>
         <div id="hud-combo" class="hud-combo hidden">
-          <span id="hud-combo-label" class="hud-combo-text">あと一歩 ×2</span>
+          <span id="hud-combo-label" class="hud-combo-text">ギリギリ ×2</span>
           <span class="hud-combo-bar"><span id="hud-combo-fill"></span></span>
         </div>
       </div>
@@ -1335,7 +1335,7 @@ body {
           </article>
           <article class="howto-item">
             <h3>3. ギリギリ回避で「+1歩」即回復！</h3>
-            <p>障害物や崖の<strong>本当に直前（あと一歩！）</strong>で跳ぶ、または紙一重でかすめて越えるとボーナス連鎖＆<strong>ジャンプ歩数が+1回復</strong>します。</p>
+            <p>障害物や崖の<strong>本当に直前</strong>で跳ぶ、または紙一重でかすめて越えるとボーナス連鎖＆<strong>ジャンプ歩数が+1回復</strong>します。</p>
           </article>
           <article class="howto-item">
             <h3>4. 地形を読み解く</h3>
@@ -1391,13 +1391,13 @@ const PHYSICS = {
   PLAYER_HEIGHT: 28,
   PLAYER_VISUAL_R: 16,
 
-  // Razor-thin close-call ("あと一歩") detection margins (world units)
-  CLOSE_BRINK_DIST: 56,     // Jump within 56u before an obstacle
-  PERFECT_BRINK_DIST: 26,   // Jump within 26u before an obstacle -> 神一歩!
-  CLOSE_PIT_EDGE_DIST: 38,  // Jump within 38u of pit edge
-  PERFECT_PIT_EDGE_DIST: 18,// Jump within 18u or during coyote time -> 崖っぷち神一歩!
-  CLOSE_GRAZE_MARGIN: 20,   // Airborne vertical skim within 20u of obstacle/archway
-  CLOSE_LAND_MARGIN: 22,    // Land within 22u of a pit's far edge
+  // Razor-thin close-call (ギリギリ回避) detection margins (world units)
+  CLOSE_BRINK_DIST: 34,     // Jump within 34u (~130ms) before an obstacle -> ギリギリ!
+  PERFECT_BRINK_DIST: 15,   // Jump within 15u (~58ms) before an obstacle -> 神回避!!
+  CLOSE_PIT_EDGE_DIST: 22,  // Jump within 22u (~85ms) of pit edge -> ギリギリ!
+  PERFECT_PIT_EDGE_DIST: 9, // Jump within 9u or during coyote time -> 崖っぷち神回避!!
+  CLOSE_GRAZE_MARGIN: 12,   // Airborne vertical skim within 12u of obstacle/archway -> 紙一重!
+  CLOSE_LAND_MARGIN: 13,    // Land within 13u of a pit's far edge -> ギリギリ着地!
 
   COMBO_WINDOW: 6.8,        // Seconds to maintain close-call combo (counts indefinitely!)
 };
@@ -2955,7 +2955,7 @@ function stepPhysics(sim, dt, events) {
           );
         } else if (obs.minClearance <= PHYSICS.CLOSE_GRAZE_MARGIN) {
           obs.closeEvaluated = true;
-          const isPerfect = obs.minClearance <= 8;
+          const isPerfect = obs.minClearance <= 5;
           triggerCloseCall(
             sim,
             isPerfect ? 'perfect' : 'close',
@@ -3029,11 +3029,11 @@ function triggerCloseCall(sim, quality, reason, fxX, fxY, events) {
   sim.bonusScore += points;
 
   const labels = {
-    cliff_perfect: '崖っぷち神一歩!!',
-    cliff_close: 'あと一歩！',
+    cliff_perfect: '崖っぷち神回避!!',
+    cliff_close: 'ギリギリ！',
     cliff_land: 'ギリギリ着地！',
-    brink_perfect: '神一歩!!',
-    brink_close: 'あと一歩！',
+    brink_perfect: '神回避!!',
+    brink_close: 'ギリギリ！',
     arch_graze: '紙一重くぐり！',
     graze: '紙一重！',
   };
@@ -3042,7 +3042,7 @@ function triggerCloseCall(sim, quality, reason, fxX, fxY, events) {
     type: 'close_call',
     quality,
     reason,
-    label: labels[reason] || 'あと一歩！',
+    label: labels[reason] || 'ギリギリ！',
     combo: sim.combo,
     points,
     refundedPip,
@@ -4726,9 +4726,9 @@ class GameRenderer {
       ctx.fillStyle = 'rgba(255, 252, 232, 0.25)';
       ctx.fillRect(seg.start + (seg.hasLeftEdge ? 5 : 0), GROUND_Y - 1, Math.max(0, segW - 10), 2);
 
-      // Subtle "あと一歩" brink edge gleam at cliff lip!
+      // Subtle brink edge gleam matching the 22u cliff close-call lip!
       if (seg.hasRightEdge) {
-        const brinkW = Math.min(34, segW);
+        const brinkW = Math.min(22, segW);
         const bg = ctx.createLinearGradient(seg.end - brinkW, 0, seg.end, 0);
         bg.addColorStop(0, 'rgba(255, 224, 130, 0)');
         bg.addColorStop(1, 'rgba(255, 224, 130, 0.55)');
@@ -5901,7 +5901,7 @@ class HudController {
         const prefix =
           sim.combo >= 20 ? '無双' :
           sim.combo >= 10 ? '神域' :
-          sim.combo >= 5 ? '神一歩' : 'あと一歩';
+          sim.combo >= 5 ? '見切り' : 'ギリギリ';
         this.el.comboLabel.textContent = `${prefix} ×${sim.combo}`;
       }
       const pct = Math.max(0, Math.min(100, (sim.comboTimer / PHYSICS.COMBO_WINDOW) * 100));

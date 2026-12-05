@@ -300,7 +300,7 @@ export class HudController {
         const prefix =
           sim.combo >= 20 ? '無双' :
           sim.combo >= 10 ? '神域' :
-          sim.combo >= 5 ? '神一歩' : 'あと一歩';
+          sim.combo >= 5 ? '見切り' : 'ギリギリ';
         this.el.comboLabel.textContent = `${prefix} ×${sim.combo}`;
       }
       const pct = Math.max(0, Math.min(100, (sim.comboTimer / PHYSICS.COMBO_WINDOW) * 100));

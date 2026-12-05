@@ -159,10 +159,50 @@ describe('Close-Call ("あと一歩") & Empathetic Death Diagnosis', () => {
 
     const cc = events.find((e) => e.type === 'close_call');
     assert.ok(cc, 'Should fire close_call after clearing brink-jumped rock');
+    assert.equal(cc.label.includes('あと一歩'), false, 'Successful dodge label must not say あと一歩');
     assert.equal(cc.refundedPip, true, 'Should refund 1 pip');
     assert.equal(engine.sim.pips, 2, 'Pips should be refunded from 1 back to 2');
     assert.equal(engine.sim.combo, 1);
     assert.ok(engine.sim.bonusScore >= 120);
+  });
+
+  it('rejects safe early jumps outside the stricter 34u brink window', () => {
+    const events = [];
+    const engine = new GameEngine({
+      storage: createMemoryStorage(),
+      onEvent: (ev) => events.push(ev),
+    });
+    engine.startRun(103);
+    engine.sim.world = {
+      pits: [],
+      obstacles: [
+        {
+          id: 1,
+          kind: 'rock',
+          x: 240,
+          y: GROUND_Y - 38,
+          width: 32,
+          height: 38,
+          closeEvaluated: false,
+          brinkArmed: false,
+          brinkQuality: null,
+          minClearance: Infinity,
+          passed: false,
+        },
+      ],
+      platforms: [],
+      shrines: [],
+      dews: [],
+      hints: [],
+    };
+    engine.director.frontierX = 999999;
+    engine.sim.player.x = 180; // pRight = 191 -> 49u before rock (used to trigger at 56u, must NOT trigger at 34u!)
+
+    engine.triggerTap();
+    advanceSim(engine, 0.72);
+
+    assert.equal(engine.sim.phase, 'playing', 'Safe early jump clears rock cleanly');
+    assert.equal(events.filter((e) => e.type === 'close_call').length, 0, 'Early safe jump should NOT trigger close_call');
   });
 
   it('counts close-call combos indefinitely past 5 without capping', () => {

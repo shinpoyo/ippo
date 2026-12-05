@@ -504,7 +504,7 @@ export function stepPhysics(sim, dt, events) {
           );
         } else if (obs.minClearance <= PHYSICS.CLOSE_GRAZE_MARGIN) {
           obs.closeEvaluated = true;
-          const isPerfect = obs.minClearance <= 8;
+          const isPerfect = obs.minClearance <= 5;
           triggerCloseCall(
             sim,
             isPerfect ? 'perfect' : 'close',
@@ -578,11 +578,11 @@ function triggerCloseCall(sim, quality, reason, fxX, fxY, events) {
   sim.bonusScore += points;
 
   const labels = {
-    cliff_perfect: '崖っぷち神一歩!!',
-    cliff_close: 'あと一歩！',
+    cliff_perfect: '崖っぷち神回避!!',
+    cliff_close: 'ギリギリ！',
     cliff_land: 'ギリギリ着地！',
-    brink_perfect: '神一歩!!',
-    brink_close: 'あと一歩！',
+    brink_perfect: '神回避!!',
+    brink_close: 'ギリギリ！',
     arch_graze: '紙一重くぐり！',
     graze: '紙一重！',
   };
@@ -591,7 +591,7 @@ function triggerCloseCall(sim, quality, reason, fxX, fxY, events) {
     type: 'close_call',
     quality,
     reason,
-    label: labels[reason] || 'あと一歩！',
+    label: labels[reason] || 'ギリギリ！',
     combo: sim.combo,
     points,
     refundedPip,

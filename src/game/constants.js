@@ -36,13 +36,13 @@ export const PHYSICS = {
   PLAYER_HEIGHT: 28,
   PLAYER_VISUAL_R: 16,
 
-  // Razor-thin close-call ("あと一歩") detection margins (world units)
-  CLOSE_BRINK_DIST: 56,     // Jump within 56u before an obstacle
-  PERFECT_BRINK_DIST: 26,   // Jump within 26u before an obstacle -> 神一歩!
-  CLOSE_PIT_EDGE_DIST: 38,  // Jump within 38u of pit edge
-  PERFECT_PIT_EDGE_DIST: 18,// Jump within 18u or during coyote time -> 崖っぷち神一歩!
-  CLOSE_GRAZE_MARGIN: 20,   // Airborne vertical skim within 20u of obstacle/archway
-  CLOSE_LAND_MARGIN: 22,    // Land within 22u of a pit's far edge
+  // Razor-thin close-call (ギリギリ回避) detection margins (world units)
+  CLOSE_BRINK_DIST: 34,     // Jump within 34u (~130ms) before an obstacle -> ギリギリ!
+  PERFECT_BRINK_DIST: 15,   // Jump within 15u (~58ms) before an obstacle -> 神回避!!
+  CLOSE_PIT_EDGE_DIST: 22,  // Jump within 22u (~85ms) of pit edge -> ギリギリ!
+  PERFECT_PIT_EDGE_DIST: 9, // Jump within 9u or during coyote time -> 崖っぷち神回避!!
+  CLOSE_GRAZE_MARGIN: 12,   // Airborne vertical skim within 12u of obstacle/archway -> 紙一重!
+  CLOSE_LAND_MARGIN: 13,    // Land within 13u of a pit's far edge -> ギリギリ着地!
 
   COMBO_WINDOW: 6.8,        // Seconds to maintain close-call combo (counts indefinitely!)
 };

@@ -446,9 +446,9 @@ export class GameRenderer {
       ctx.fillStyle = 'rgba(255, 252, 232, 0.25)';
       ctx.fillRect(seg.start + (seg.hasLeftEdge ? 5 : 0), GROUND_Y - 1, Math.max(0, segW - 10), 2);
 
-      // Subtle "あと一歩" brink edge gleam at cliff lip!
+      // Subtle brink edge gleam matching the 22u cliff close-call lip!
       if (seg.hasRightEdge) {
-        const brinkW = Math.min(34, segW);
+        const brinkW = Math.min(22, segW);
         const bg = ctx.createLinearGradient(seg.end - brinkW, 0, seg.end, 0);
         bg.addColorStop(0, 'rgba(255, 224, 130, 0)');
         bg.addColorStop(1, 'rgba(255, 224, 130, 0.55)');
