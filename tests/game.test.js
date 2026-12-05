@@ -367,55 +367,74 @@ describe('PatternDirector Solvability & Fairness Guarantees', () => {
   });
 
   it('guarantees every single pattern in PATTERNS is comfortably passable by actual 120Hz physics at 1.0x and 1.4x speed', () => {
+    assert.ok(PATTERNS.length >= 25, `Should have 25+ rich patterns (got ${PATTERNS.length})`);
     for (const pat of PATTERNS) {
       for (const speedMult of [1.0, 1.4]) {
         const built = pat.build(220, speedMult);
+        const runTrial = (j1, j2) => {
+          const eng = new GameEngine({ storage: createMemoryStorage() });
+          eng.startRun(1);
+          eng.sim.pips = 3;
+          eng.sim.player.x = 120;
+          eng.sim.startX = speedMult > 1 ? 120 - 15000 : 120;
+          eng.director.frontierX = 999999;
+          eng.sim.world = {
+            pits: (built.pits || []).map((p) => ({ ...p, closeEvaluated: false, landEvaluated: false })),
+            obstacles: (built.obstacles || []).map((o) => ({
+              ...o,
+              baseX: o.baseX ?? o.x,
+              baseY: o.baseY ?? o.y,
+              angle: o.angle ?? 0,
+              closeEvaluated: false,
+              brinkArmed: false,
+              brinkQuality: null,
+              minClearance: Infinity,
+              passed: false,
+            })),
+            platforms: (built.platforms || []).map((p) => ({
+              ...p,
+              baseY: p.baseY ?? p.y,
+              crumbleState: 'solid',
+              crumbleTimer: 0,
+              fallY: 0,
+              fallVy: 0,
+              bounceAnim: 0,
+            })),
+            shrines: [],
+            dews: [],
+            hints: [],
+          };
+          let t1 = false;
+          let t2 = false;
+          for (let step = 0; step < 1200 && eng.sim.phase === 'playing'; step++) {
+            if (j1 !== null && !t1 && eng.sim.player.x >= j1) {
+              eng.triggerTap();
+              t1 = true;
+            }
+            if (j2 !== null && !t2 && eng.sim.player.x >= j2) {
+              eng.triggerTap();
+              t2 = true;
+            }
+            eng.update(FIXED_DT);
+            if (eng.sim.player.x > 220 + built.length) return true;
+          }
+          return false;
+        };
+
+        if (pat.minPips === 0) {
+          assert.equal(
+            runTrial(null, null),
+            true,
+            `0-pip spring pattern "${pat.id}" at ${speedMult}x speed must clear passively with zero taps`
+          );
+          continue;
+        }
+
         let passingSlots = 0;
         for (let j1 = 200; j1 <= 220 + built.length - 40; j1 += 8) {
-          const j2List = pat.minPips === 1 ? [null] : Array.from({ length: 14 }, (_, k) => j1 + 45 + k * 24);
+          const j2List = pat.minPips === 1 ? [null] : Array.from({ length: 22 }, (_, k) => j1 + 45 + k * 24);
           for (const j2 of j2List) {
-            const eng = new GameEngine({ storage: createMemoryStorage() });
-            eng.startRun(1);
-            eng.sim.pips = 3;
-            eng.sim.player.x = 120;
-            eng.sim.startX = speedMult > 1 ? 120 - 15000 : 120;
-            eng.sim.world = {
-              pits: (built.pits || []).map((p) => ({ ...p, closeEvaluated: false, landEvaluated: false })),
-              obstacles: (built.obstacles || []).map((o) => ({
-                ...o,
-                closeEvaluated: false,
-                brinkArmed: false,
-                brinkQuality: null,
-                minClearance: Infinity,
-                passed: false,
-              })),
-              platforms: (built.platforms || []).map((p) => ({
-                ...p,
-                baseY: p.baseY ?? p.y,
-                crumbleState: 'solid',
-                crumbleTimer: 0,
-                fallY: 0,
-                fallVy: 0,
-              })),
-              shrines: [],
-              dews: [],
-              hints: [],
-            };
-            let t1 = false;
-            let t2 = false;
-            for (let step = 0; step < 900 && eng.sim.phase === 'playing'; step++) {
-              if (!t1 && eng.sim.player.x >= j1) {
-                eng.triggerTap();
-                t1 = true;
-              }
-              if (j2 !== null && !t2 && eng.sim.player.x >= j2) {
-                eng.triggerTap();
-                t2 = true;
-              }
-              eng.update(FIXED_DT);
-              if (eng.sim.player.x > 220 + built.length) break;
-            }
-            if (eng.sim.phase === 'playing' && eng.sim.player.x > 220 + built.length) {
+            if (runTrial(j1, j2)) {
               passingSlots++;
               break;
             }
@@ -428,6 +447,40 @@ describe('PatternDirector Solvability & Fairness Guarantees', () => {
         );
       }
     }
+  });
+
+  it('supports kinetic gimmicks: 0-pip spring bounce pad, oscillating wisp, and horizontal rolling stone wheel', () => {
+    const events = [];
+    const eng = new GameEngine({ storage: createMemoryStorage(), onEvent: (ev) => events.push(ev) });
+    eng.startRun(303);
+    eng.director.frontierX = 999999;
+    eng.sim.world = {
+      pits: [],
+      platforms: [
+        { id: 1, kind: 'spring', x: 210, y: GROUND_Y - 14, width: 46, height: 14, baseY: GROUND_Y - 14, crumbleState: 'solid', crumbleTimer: 0, fallY: 0, fallVy: 0, bounceAnim: 0 },
+      ],
+      obstacles: [
+        { id: 2, kind: 'wisp', x: 520, baseX: 520, y: GROUND_Y - 72, baseY: GROUND_Y - 72, width: 28, height: 28, bobAmp: 34, bobSpeed: 2.6, bobPhase: 0, angle: 0, closeEvaluated: false, brinkArmed: false, brinkQuality: null, minClearance: Infinity, passed: false },
+        { id: 3, kind: 'slider', x: 760, baseX: 760, y: GROUND_Y - 34, baseY: GROUND_Y - 34, width: 34, height: 34, moveAmp: 45, moveSpeed: 2.4, movePhase: 0, angle: 0, closeEvaluated: false, brinkArmed: false, brinkQuality: null, minClearance: Infinity, passed: false },
+      ],
+      shrines: [],
+      dews: [],
+      hints: [],
+    };
+
+    const startPips = eng.sim.pips;
+    let minY = GROUND_Y;
+    for (let i = 0; i < 140 && eng.sim.phase === 'playing'; i++) {
+      eng.update(FIXED_DT);
+      minY = Math.min(minY, eng.sim.player.y);
+    }
+
+    assert.ok(events.some((e) => e.type === 'spring'), 'Stepping onto spring moss pad must emit spring event');
+    assert.equal(eng.sim.pips, startPips, 'Spring bounce must spend ZERO jump pips');
+    assert.ok(GROUND_Y - minY >= 135, `Spring bounce peak should reach ~145u (got ${(GROUND_Y - minY).toFixed(1)}u)`);
+    assert.notEqual(eng.sim.world.obstacles[0].y, GROUND_Y - 72, 'Wisp obstacle should oscillate vertically');
+    assert.notEqual(eng.sim.world.obstacles[1].x, 760, 'Slider stone wheel should patrol horizontally');
+    assert.notEqual(eng.sim.world.obstacles[1].angle, 0, 'Slider stone wheel should rotate with velocity');
   });
 });
 
@@ -459,6 +512,7 @@ describe('Progression, Ghost Recording & Biomes', () => {
       dews: [],
       hints: [],
     };
+    engine.director.frontierX = 999999;
 
     // Fast-forward cleanly until collision
     for (let i = 0; i < 1600 && engine.sim.phase === 'playing'; i++) {

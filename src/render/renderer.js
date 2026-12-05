@@ -130,9 +130,10 @@ export class GameRenderer {
       this._drawPlatform(ctx, pl, biome, t);
     }
 
-    // 9. Obstacles (moss boulders, steles, tall pillars, overhead torii arches)
+    // 9. Obstacles (moss boulders, thorns, wisps, rolling stone wheels, steles, tall pillars, overhead torii arches)
     for (const obs of sim.world.obstacles) {
-      if (obs.x + obs.width < viewLeft - 30 || obs.x > viewRight + 30) continue;
+      const pad = (obs.moveAmp || 0) + 30;
+      if (obs.x + obs.width + pad < viewLeft || obs.x - pad > viewRight) continue;
       this._drawObstacle(ctx, obs, biome, t);
     }
 
@@ -520,6 +521,69 @@ export class GameRenderer {
 
     ctx.save();
 
+    // Springy luminous forest moss pad (跳ね苔・バウンスきのこ)
+    if (pl.kind === 'spring') {
+      const cx = x + pl.width * 0.5;
+      const anim = pl.bounceAnim || 0;
+      const stretchY = 1 + Math.sin(anim * Math.PI) * 0.55;
+      const stretchX = 1 - Math.sin(anim * Math.PI) * 0.22;
+      const pulse = 0.72 + 0.28 * Math.sin(t * 5.2 + x * 0.03);
+
+      // Soft emerald upward glow inviting the player to step on it!
+      const glow = ctx.createRadialGradient(cx, y + 4, 4, cx, y + 2, pl.width * 0.85);
+      glow.addColorStop(0, `rgba(124, 232, 168, ${0.42 * pulse})`);
+      glow.addColorStop(1, 'rgba(124, 232, 168, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.ellipse(cx, y + 6, pl.width * 0.78, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.translate(cx, GROUND_Y);
+      ctx.scale(stretchX, stretchY);
+
+      // Stem cushion
+      ctx.fillStyle = '#E8DFC5';
+      this._roundedRectPath(ctx, -pl.width * 0.28, -9, pl.width * 0.56, 9, 3);
+      ctx.fill();
+
+      // Plump emerald moss-cap dome
+      ctx.fillStyle = '#3EA874';
+      ctx.beginPath();
+      ctx.ellipse(0, -10, pl.width * 0.5, 8.5, 0, Math.PI, Math.PI * 2);
+      ctx.lineTo(pl.width * 0.5, -6);
+      ctx.quadraticCurveTo(0, -3, -pl.width * 0.5, -6);
+      ctx.closePath();
+      ctx.fill();
+
+      // Sunlit jade rim & glowing cream dots + upward chevron cue!
+      ctx.fillStyle = '#8CF2B5';
+      ctx.beginPath();
+      ctx.ellipse(0, -12.5, pl.width * 0.36, 3.5, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#FFF7D4';
+      ctx.beginPath();
+      ctx.arc(-10, -11, 2.2, 0, Math.PI * 2);
+      ctx.arc(0, -14, 2.5, 0, Math.PI * 2);
+      ctx.arc(10, -11, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle animated upward arrow shimmer above cap
+      const arrowY = -22 - ((t * 16) % 10);
+      const arrowA = Math.sin(((t * 16) % 10) / 10 * Math.PI) * 0.65;
+      ctx.strokeStyle = `rgba(164, 250, 198, ${arrowA})`;
+      ctx.lineWidth = 1.8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-5, arrowY + 4);
+      ctx.lineTo(0, arrowY);
+      ctx.lineTo(5, arrowY + 4);
+      ctx.stroke();
+
+      ctx.restore();
+      return;
+    }
+
     // Floating spirit-stone underside aura
     if (pl.kind === 'float') {
       const glow = ctx.createRadialGradient(x + pl.width * 0.5, y + pl.height + 6, 4, x + pl.width * 0.5, y + pl.height + 6, pl.width * 0.65);
@@ -607,6 +671,158 @@ export class GameRenderer {
       ctx.lineTo(x + w * 0.7, y + 9);
       ctx.closePath();
       ctx.fill();
+    } else if (obs.kind === 'thorn') {
+      // Razor-sharp crimson bramble cluster (紅棘) — unmistakable spike silhouette!
+      ctx.fillStyle = 'rgba(0,0,0,0.26)';
+      ctx.beginPath();
+      ctx.ellipse(x + w * 0.5, y + h + 1, w * 0.58, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const spikes = [
+        { ox: 0.0, topX: 0.18, topY: 0.24, endX: 0.38 },
+        { ox: 0.24, topX: 0.50, topY: 0.0, endX: 0.76 },
+        { ox: 0.62, topX: 0.84, topY: 0.26, endX: 1.0 },
+      ];
+      for (const sp of spikes) {
+        ctx.fillStyle = '#2B1A1D';
+        ctx.beginPath();
+        ctx.moveTo(x + w * sp.ox, y + h);
+        ctx.lineTo(x + w * sp.topX, y + h * sp.topY);
+        ctx.lineTo(x + w * sp.endX, y + h);
+        ctx.closePath();
+        ctx.fill();
+
+        // Crimson-vermilion razor blade tip highlight
+        ctx.fillStyle = rgb(biome.dangerTint);
+        ctx.beginPath();
+        ctx.moveTo(x + w * (sp.ox * 0.45 + sp.topX * 0.55), y + h * (0.45 + sp.topY * 0.55));
+        ctx.lineTo(x + w * sp.topX, y + h * sp.topY - 2);
+        ctx.lineTo(x + w * (sp.endX * 0.45 + sp.topX * 0.55), y + h * (0.45 + sp.topY * 0.55));
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (obs.kind === 'wisp') {
+      // Bobbing thorny spirit-lantern orb (浮遊する鬼火棘玉) with vertical range tether!
+      const cx = x + w * 0.5;
+      const cy = y + h * 0.5;
+      const r = w * 0.48;
+
+      if (obs.bobAmp) {
+        const minY = obs.baseY - obs.bobAmp + h * 0.5;
+        const maxY = obs.baseY + obs.bobAmp + h * 0.5;
+        ctx.save();
+        ctx.setLineDash([3, 5]);
+        ctx.strokeStyle = rgb(biome.dangerTint, 0.34);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, minY);
+        ctx.lineTo(cx, maxY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = rgb(biome.dangerTint, 0.45);
+        ctx.beginPath();
+        ctx.arc(cx, minY, 2.3, 0, Math.PI * 2);
+        ctx.arc(cx, maxY, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Radiant fiery aura
+      const aura = ctx.createRadialGradient(cx, cy, 3, cx, cy, r * 2.4);
+      aura.addColorStop(0, rgb(biome.dangerTint, 0.58));
+      aura.addColorStop(1, rgb(biome.dangerTint, 0));
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 2.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rotating thorny star silhouette
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(t * 2.4 + (obs.bobPhase || 0));
+      ctx.fillStyle = '#2B191B';
+      const teeth = 8;
+      ctx.beginPath();
+      for (let i = 0; i < teeth * 2; i++) {
+        const rad = i % 2 === 0 ? r * 1.15 : r * 0.72;
+        const a = (i / (teeth * 2)) * Math.PI * 2;
+        if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      }
+      ctx.closePath();
+      ctx.fill();
+
+      // Glowing ember core
+      ctx.fillStyle = rgb(biome.dangerTint);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.56, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFF2C6';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (obs.kind === 'slider') {
+      // Horizontal patrolling stone guardian wheel (転がり石輪) + recessed ground track!
+      const cx = x + w * 0.5;
+      const cy = y + h * 0.5;
+      const r = w * 0.5;
+
+      if (obs.moveAmp) {
+        const trackLeft = obs.baseX - obs.moveAmp + 4;
+        const trackRight = obs.baseX + obs.moveAmp + w - 4;
+        ctx.fillStyle = 'rgba(18, 22, 24, 0.55)';
+        this._roundedRectPath(ctx, trackLeft, GROUND_Y - 3, trackRight - trackLeft, 5, 2);
+        ctx.fill();
+        ctx.fillStyle = rgb(biome.dangerTint, 0.7);
+        ctx.beginPath();
+        ctx.arc(trackLeft + 2, GROUND_Y - 0.5, 2.5, 0, Math.PI * 2);
+        ctx.arc(trackRight - 2, GROUND_Y - 0.5, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(cx, GROUND_Y + 1, r * 0.95, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rotating carved stone wheel with crimson spokes
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(obs.angle || 0);
+
+      ctx.fillStyle = rgb(biome.stoneColor);
+      ctx.strokeStyle = '#201819';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Outer crimson warning ring
+      ctx.strokeStyle = rgb(biome.dangerTint);
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 4 carved wheel spokes so rotation reads crisply!
+      ctx.strokeStyle = rgb(biome.stoneHighlight);
+      ctx.lineWidth = 2.4;
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * 3, Math.sin(a) * 3);
+        ctx.lineTo(Math.cos(a) * (r * 0.9), Math.sin(a) * (r * 0.9));
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#FFF0C2';
+      ctx.beginPath();
+      ctx.arc(0, 0, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     } else if (obs.kind === 'stele') {
       // Carved ancient stone stele with glowing vermilion-amber rune
       ctx.fillStyle = rgb(biome.stoneColor);
@@ -650,12 +866,20 @@ export class GameRenderer {
       ctx.fillStyle = rgb(biome.dangerTint);
       ctx.fillRect(x + w * 0.5 - 1.5, y + 13, 3, 12);
     } else if (obs.kind === 'arch') {
-      // Overhead suspended wooden torii / mossy archway
+      // Overhead suspended wooden torii / mossy archway (static or kinetic bobbing!)
       const bottomY = y + h;
-      // Vertical support posts fading up toward sky
+      // Vertical support posts / kinetic spirit chains fading up toward sky
       ctx.fillStyle = rgb(biome.groundDeep, 0.85);
-      ctx.fillRect(x + 6, y - 60, 10, h + 60);
-      ctx.fillRect(x + w - 16, y - 60, 10, h + 60);
+      ctx.fillRect(x + 6, y - 80, 10, h + 80);
+      ctx.fillRect(x + w - 16, y - 80, 10, h + 80);
+      if (obs.bobAmp) {
+        // Golden kinetic chain links signaling vertical motion!
+        ctx.fillStyle = rgb(biome.lanternGlow, 0.78);
+        for (let cy = bottomY - 36; cy > y - 60; cy -= 14) {
+          ctx.fillRect(x + 9, cy, 4, 7);
+          ctx.fillRect(x + w - 13, cy, 4, 7);
+        }
+      }
 
       // Main crimson-lacquer & weathered timber crossbeam
       ctx.fillStyle = rgb(biome.groundDeep);
@@ -675,8 +899,8 @@ export class GameRenderer {
         ctx.beginPath();
         ctx.moveTo(sx - 3, bottomY);
         ctx.lineTo(sx + 3, bottomY);
-        ctx.lineTo(sx + 2 + sway, bottomY + 10);
-        ctx.lineTo(sx - 2 + sway, bottomY + 10);
+        ctx.lineTo(sx + 2 + sway, bottomY + 7);
+        ctx.lineTo(sx - 2 + sway, bottomY + 7);
         ctx.closePath();
         ctx.fill();
       }

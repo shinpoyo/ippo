@@ -412,6 +412,247 @@ export const PATTERNS = [
       };
     },
   },
+
+  // ================= NEW KINETIC & COMPOUND GIMMICKS =================
+  {
+    id: 'spring_pillar_vault',
+    tier: 1,
+    minPips: 0, // Zero pips needed: stepping on 跳ね苔 launches you FREE over the tall pillar!
+    weight: 1.25,
+    build(x, s) {
+      const pre = Math.round(88 * s);
+      const springX = x + pre;
+      const springW = 46;
+      const pillarX = springX + springW + Math.round(52 * s);
+      const post = Math.round(145 * s);
+      return {
+        length: (pillarX - x) + 38 + post,
+        platforms: [
+          { id: uid(), kind: 'spring', x: springX, y: GROUND_Y - 14, width: springW, height: 14 },
+        ],
+        obstacles: [
+          { id: uid(), kind: 'pillar', x: pillarX, y: GROUND_Y - 114, width: 38, height: 114 },
+        ],
+        dews: [
+          { id: uid(), x: pillarX + 19, y: GROUND_Y - 154 },
+        ],
+      };
+    },
+  },
+  {
+    id: 'bobbing_wisp_gate',
+    tier: 1,
+    minPips: 1, // Oscillating spirit-thorn orb: hop over when low OR duck safely under when high!
+    weight: 1.3,
+    build(x, s) {
+      const pre = Math.round(108 * s);
+      const post = Math.round(126 * s);
+      return {
+        length: pre + 28 + post,
+        obstacles: [
+          {
+            id: uid(),
+            kind: 'wisp',
+            x: x + pre,
+            baseY: GROUND_Y - 72,
+            y: GROUND_Y - 72,
+            width: 28,
+            height: 28,
+            bobAmp: 34,
+            bobSpeed: 2.6,
+            bobPhase: (x * 0.013) % (Math.PI * 2),
+          },
+        ],
+      };
+    },
+  },
+  {
+    id: 'rolling_guardian_rail',
+    tier: 2,
+    minPips: 1, // Horizontal patrolling stone guardian wheel on a carved track!
+    weight: 1.35,
+    build(x, s) {
+      const pre = Math.round(92 * s);
+      const moveAmp = Math.round(48 * s);
+      const baseX = x + pre + moveAmp;
+      const post = Math.round(128 * s);
+      return {
+        length: pre + moveAmp * 2 + 34 + post,
+        obstacles: [
+          {
+            id: uid(),
+            kind: 'slider',
+            baseX,
+            x: baseX,
+            y: GROUND_Y - 34,
+            width: 34,
+            height: 34,
+            moveAmp,
+            moveSpeed: 2.35,
+            movePhase: (x * 0.017) % (Math.PI * 2),
+            angle: 0,
+          },
+        ],
+      };
+    },
+  },
+  {
+    id: 'spring_over_chasm',
+    tier: 2,
+    minPips: 0, // Free bounce across a wide abyss with a sky dewdrop on the arc!
+    weight: 1.2,
+    build(x, s) {
+      const pre = Math.round(84 * s);
+      const springX = x + pre;
+      const springW = 46;
+      const pitX = springX + springW + 4;
+      const pitW = Math.round(150 * s);
+      const post = Math.round(128 * s);
+      return {
+        length: (pitX - x) + pitW + post,
+        pits: [{ id: uid(), x: pitX, width: pitW }],
+        platforms: [
+          { id: uid(), kind: 'spring', x: springX, y: GROUND_Y - 14, width: springW, height: 14 },
+        ],
+        dews: [
+          { id: uid(), x: pitX + Math.round(pitW * 0.45), y: GROUND_Y - 146 },
+        ],
+      };
+    },
+  },
+  {
+    id: 'thorn_pit_arch_gauntlet',
+    tier: 3,
+    minPips: 2, // Signature late-game gauntlet: トゲ -> 着地即・崖 -> その上に門!
+    weight: 1.55,
+    build(x, s) {
+      const pre = Math.round(96 * s);
+      const thornX = x + pre;
+      const thornW = 34;
+      const island = Math.round(176 * s);
+      const pitX = thornX + thornW + island;
+      const pitW = Math.round(118 * s);
+      const post = Math.round(132 * s);
+      return {
+        length: (pitX - x) + pitW + post,
+        pits: [{ id: uid(), x: pitX, width: pitW }],
+        obstacles: [
+          { id: uid(), kind: 'thorn', x: thornX, y: GROUND_Y - 36, width: thornW, height: 36 },
+          { id: uid(), kind: 'arch', x: pitX - 8, y: GROUND_Y - 248, width: pitW + 16, height: 102 },
+        ],
+      };
+    },
+  },
+  {
+    id: 'wisp_slider_corridor',
+    tier: 3,
+    minPips: 2, // Two kinetic hazards back-to-back: rolling stone wheel -> bobbing wisp!
+    weight: 1.35,
+    build(x, s) {
+      const pre = Math.round(92 * s);
+      const moveAmp = Math.round(42 * s);
+      const sliderBaseX = x + pre + moveAmp;
+      const midGap = Math.round(134 * s);
+      const wispX = sliderBaseX + moveAmp + 34 + midGap;
+      const post = Math.round(130 * s);
+      return {
+        length: (wispX - x) + 28 + post,
+        obstacles: [
+          {
+            id: uid(),
+            kind: 'slider',
+            baseX: sliderBaseX,
+            x: sliderBaseX,
+            y: GROUND_Y - 34,
+            width: 34,
+            height: 34,
+            moveAmp,
+            moveSpeed: 2.4,
+            movePhase: (x * 0.011) % (Math.PI * 2),
+            angle: 0,
+          },
+          {
+            id: uid(),
+            kind: 'wisp',
+            x: wispX,
+            baseY: GROUND_Y - 68,
+            y: GROUND_Y - 68,
+            width: 28,
+            height: 28,
+            bobAmp: 32,
+            bobSpeed: 2.8,
+            bobPhase: (x * 0.019 + 1.2) % (Math.PI * 2),
+          },
+        ],
+        dews: [
+          { id: uid(), x: wispX + 14, y: GROUND_Y - 122 },
+        ],
+      };
+    },
+  },
+  {
+    id: 'grand_master_trial',
+    tier: 4,
+    minPips: 2, // Ultimate compound sequence: トゲ -> 崖+昇降門 -> 跳ね苔(無料!)で鬼火＆第二の崖を大跳躍!
+    weight: 1.65,
+    build(x, s) {
+      const pre = Math.round(96 * s);
+      const thornX = x + pre;
+      const thornW = 34;
+      const island1 = Math.round(176 * s);
+      const pit1X = thornX + thornW + island1;
+      const pit1W = Math.round(112 * s);
+      // After clearing pit1 under the moving arch, player lands on island2 and hits a spring pad!
+      const island2 = Math.round(132 * s);
+      const springX = pit1X + pit1W + Math.round(island2 * 0.56);
+      const springW = 46;
+      const pit2X = springX + springW + 4;
+      const pit2W = Math.round(146 * s);
+      const post = Math.round(136 * s);
+      return {
+        length: (pit2X - x) + pit2W + post,
+        pits: [
+          { id: uid(), x: pit1X, width: pit1W },
+          { id: uid(), x: pit2X, width: pit2W },
+        ],
+        platforms: [
+          { id: uid(), kind: 'spring', x: springX, y: GROUND_Y - 14, width: springW, height: 14 },
+        ],
+        obstacles: [
+          { id: uid(), kind: 'thorn', x: thornX, y: GROUND_Y - 36, width: thornW, height: 36 },
+          // Gently bobbing torii gate: lowest bottom at GROUND_Y - 148 so 1 crisp hop always clears!
+          {
+            id: uid(),
+            kind: 'arch',
+            x: pit1X - 8,
+            baseY: GROUND_Y - 262,
+            y: GROUND_Y - 262,
+            width: pit1W + 16,
+            height: 102,
+            bobAmp: 12,
+            bobSpeed: 2.2,
+            bobPhase: (x * 0.009) % (Math.PI * 2),
+          },
+          // Bobbing wisp guarding low side of pit2 while spring arc vaults cleanly over it!
+          {
+            id: uid(),
+            kind: 'wisp',
+            x: pit2X + Math.round(pit2W * 0.46),
+            baseY: GROUND_Y - 46,
+            y: GROUND_Y - 46,
+            width: 26,
+            height: 26,
+            bobAmp: 16,
+            bobSpeed: 2.7,
+            bobPhase: (x * 0.015) % (Math.PI * 2),
+          },
+        ],
+        dews: [
+          { id: uid(), x: pit2X + Math.round(pit2W * 0.46) + 13, y: GROUND_Y - 148 },
+        ],
+      };
+    },
+  },
 ];
 
 /**
@@ -566,7 +807,7 @@ export class PatternDirector {
       // Weighted random pick (slightly favors higher-tier chunks as distance grows)
       let totalWeight = 0;
       const weights = candidates.map((p) => {
-        const tierBoost = p.tier === tier ? 1.35 : 1.0;
+        const tierBoost = p.tier === tier ? 1.45 : p.tier === tier - 1 ? 1.15 : 0.9;
         const w = p.weight * tierBoost;
         totalWeight += w;
         return w;
@@ -593,10 +834,11 @@ export class PatternDirector {
   }
 
   _getTier(distMeters) {
-    if (distMeters < 55) return 0;
-    if (distMeters < 155) return 1;
-    if (distMeters < 320) return 2;
-    return 3;
+    if (distMeters < 45) return 0;
+    if (distMeters < 130) return 1;
+    if (distMeters < 230) return 2;
+    if (distMeters < 350) return 3;
+    return 4;
   }
 
   _commitChunk(chunk, world) {
@@ -613,6 +855,9 @@ export class PatternDirector {
       for (const o of chunk.obstacles) {
         world.obstacles.push({
           ...o,
+          baseX: o.baseX ?? o.x,
+          baseY: o.baseY ?? o.y,
+          angle: o.angle ?? 0,
           closeEvaluated: false,
           brinkArmed: false,
           brinkQuality: null,
@@ -630,6 +875,7 @@ export class PatternDirector {
           crumbleTimer: 0,
           fallY: 0,
           fallVy: 0,
+          bounceAnim: 0,
         });
       }
     }

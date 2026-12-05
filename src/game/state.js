@@ -678,6 +678,35 @@ export class GameEngine {
         break;
       }
 
+      case 'spring': {
+        this.camera.shake = Math.max(this.camera.shake, 2.2);
+        this.slashEffects.push({
+          kind: 'air_ring',
+          x: ev.x,
+          y: ev.y + 4,
+          life: 0,
+          maxLife: 0.42,
+          color: '#7CE8A8',
+        });
+        for (let i = 0; i < 14; i++) {
+          const ang = -Math.PI * 0.9 + Math.random() * Math.PI * 0.8;
+          const spd = 55 + Math.random() * 125;
+          this.particles.push({
+            x: ev.x + (Math.random() - 0.5) * 20,
+            y: ev.y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 50,
+            size: 2.5 + Math.random() * 3,
+            life: 0,
+            maxLife: 0.45 + Math.random() * 0.25,
+            color: i % 2 === 0 ? '#8CF2B5' : '#FFF1A8',
+            glow: true,
+            gravity: 160,
+          });
+        }
+        break;
+      }
+
       case 'death': {
         this.hitStopTimer = 0.085;
         this.camera.shake = 12;

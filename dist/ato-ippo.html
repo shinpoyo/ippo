@@ -1345,8 +1345,8 @@ body {
             <p>障害物や崖の<strong>本当に直前</strong>で跳ぶ、または紙一重でかすめて越えるとボーナス連鎖＆<strong>ジャンプ歩数が+1回復</strong>します。</p>
           </article>
           <article class="howto-item">
-            <h3>4. 地形を読み解く</h3>
-            <p>高い石柱は<strong>二歩跳び</strong>や段差から越え、頭上の<strong>古木の門</strong>は低い一歩でくぐり抜けましょう。崩れる石橋や浮石もタイミングが鍵です。</p>
+            <h3>4. 動くギミックと複合地形</h3>
+            <p>歩数ゼロで大跳躍できる<strong>跳ね苔</strong>、上下する<strong>鬼火</strong>、往復する<strong>転がり石輪</strong>、頭上の<strong>古木の門</strong>を読み切り、後半の複合難所を突破しよう。</p>
           </article>
         </div>
         <div class="howto-footer">
@@ -1382,6 +1382,7 @@ const PHYSICS = {
   // "一歩だけジャンプ" vertical physics — asymmetric gravity for crisp takeoff & hang-time
   JUMP_VY: -556,
   AIR_JUMP_VY: -504,
+  SPRING_VY: -668,
   GRAVITY_UP: 1520,
   GRAVITY_APEX: 1120,
   GRAVITY_DOWN: 1980,
@@ -2219,6 +2220,247 @@ const PATTERNS = [
       };
     },
   },
+
+  // ================= NEW KINETIC & COMPOUND GIMMICKS =================
+  {
+    id: 'spring_pillar_vault',
+    tier: 1,
+    minPips: 0, // Zero pips needed: stepping on 跳ね苔 launches you FREE over the tall pillar!
+    weight: 1.25,
+    build(x, s) {
+      const pre = Math.round(88 * s);
+      const springX = x + pre;
+      const springW = 46;
+      const pillarX = springX + springW + Math.round(52 * s);
+      const post = Math.round(145 * s);
+      return {
+        length: (pillarX - x) + 38 + post,
+        platforms: [
+          { id: uid(), kind: 'spring', x: springX, y: GROUND_Y - 14, width: springW, height: 14 },
+        ],
+        obstacles: [
+          { id: uid(), kind: 'pillar', x: pillarX, y: GROUND_Y - 114, width: 38, height: 114 },
+        ],
+        dews: [
+          { id: uid(), x: pillarX + 19, y: GROUND_Y - 154 },
+        ],
+      };
+    },
+  },
+  {
+    id: 'bobbing_wisp_gate',
+    tier: 1,
+    minPips: 1, // Oscillating spirit-thorn orb: hop over when low OR duck safely under when high!
+    weight: 1.3,
+    build(x, s) {
+      const pre = Math.round(108 * s);
+      const post = Math.round(126 * s);
+      return {
+        length: pre + 28 + post,
+        obstacles: [
+          {
+            id: uid(),
+            kind: 'wisp',
+            x: x + pre,
+            baseY: GROUND_Y - 72,
+            y: GROUND_Y - 72,
+            width: 28,
+            height: 28,
+            bobAmp: 34,
+            bobSpeed: 2.6,
+            bobPhase: (x * 0.013) % (Math.PI * 2),
+          },
+        ],
+      };
+    },
+  },
+  {
+    id: 'rolling_guardian_rail',
+    tier: 2,
+    minPips: 1, // Horizontal patrolling stone guardian wheel on a carved track!
+    weight: 1.35,
+    build(x, s) {
+      const pre = Math.round(92 * s);
+      const moveAmp = Math.round(48 * s);
+      const baseX = x + pre + moveAmp;
+      const post = Math.round(128 * s);
+      return {
+        length: pre + moveAmp * 2 + 34 + post,
+        obstacles: [
+          {
+            id: uid(),
+            kind: 'slider',
+            baseX,
+            x: baseX,
+            y: GROUND_Y - 34,
+            width: 34,
+            height: 34,
+            moveAmp,
+            moveSpeed: 2.35,
+            movePhase: (x * 0.017) % (Math.PI * 2),
+            angle: 0,
+          },
+        ],
+      };
+    },
+  },
+  {
+    id: 'spring_over_chasm',
+    tier: 2,
+    minPips: 0, // Free bounce across a wide abyss with a sky dewdrop on the arc!
+    weight: 1.2,
+    build(x, s) {
+      const pre = Math.round(84 * s);
+      const springX = x + pre;
+      const springW = 46;
+      const pitX = springX + springW + 4;
+      const pitW = Math.round(150 * s);
+      const post = Math.round(128 * s);
+      return {
+        length: (pitX - x) + pitW + post,
+        pits: [{ id: uid(), x: pitX, width: pitW }],
+        platforms: [
+          { id: uid(), kind: 'spring', x: springX, y: GROUND_Y - 14, width: springW, height: 14 },
+        ],
+        dews: [
+          { id: uid(), x: pitX + Math.round(pitW * 0.45), y: GROUND_Y - 146 },
+        ],
+      };
+    },
+  },
+  {
+    id: 'thorn_pit_arch_gauntlet',
+    tier: 3,
+    minPips: 2, // Signature late-game gauntlet: トゲ -> 着地即・崖 -> その上に門!
+    weight: 1.55,
+    build(x, s) {
+      const pre = Math.round(96 * s);
+      const thornX = x + pre;
+      const thornW = 34;
+      const island = Math.round(176 * s);
+      const pitX = thornX + thornW + island;
+      const pitW = Math.round(118 * s);
+      const post = Math.round(132 * s);
+      return {
+        length: (pitX - x) + pitW + post,
+        pits: [{ id: uid(), x: pitX, width: pitW }],
+        obstacles: [
+          { id: uid(), kind: 'thorn', x: thornX, y: GROUND_Y - 36, width: thornW, height: 36 },
+          { id: uid(), kind: 'arch', x: pitX - 8, y: GROUND_Y - 248, width: pitW + 16, height: 102 },
+        ],
+      };
+    },
+  },
+  {
+    id: 'wisp_slider_corridor',
+    tier: 3,
+    minPips: 2, // Two kinetic hazards back-to-back: rolling stone wheel -> bobbing wisp!
+    weight: 1.35,
+    build(x, s) {
+      const pre = Math.round(92 * s);
+      const moveAmp = Math.round(42 * s);
+      const sliderBaseX = x + pre + moveAmp;
+      const midGap = Math.round(134 * s);
+      const wispX = sliderBaseX + moveAmp + 34 + midGap;
+      const post = Math.round(130 * s);
+      return {
+        length: (wispX - x) + 28 + post,
+        obstacles: [
+          {
+            id: uid(),
+            kind: 'slider',
+            baseX: sliderBaseX,
+            x: sliderBaseX,
+            y: GROUND_Y - 34,
+            width: 34,
+            height: 34,
+            moveAmp,
+            moveSpeed: 2.4,
+            movePhase: (x * 0.011) % (Math.PI * 2),
+            angle: 0,
+          },
+          {
+            id: uid(),
+            kind: 'wisp',
+            x: wispX,
+            baseY: GROUND_Y - 68,
+            y: GROUND_Y - 68,
+            width: 28,
+            height: 28,
+            bobAmp: 32,
+            bobSpeed: 2.8,
+            bobPhase: (x * 0.019 + 1.2) % (Math.PI * 2),
+          },
+        ],
+        dews: [
+          { id: uid(), x: wispX + 14, y: GROUND_Y - 122 },
+        ],
+      };
+    },
+  },
+  {
+    id: 'grand_master_trial',
+    tier: 4,
+    minPips: 2, // Ultimate compound sequence: トゲ -> 崖+昇降門 -> 跳ね苔(無料!)で鬼火＆第二の崖を大跳躍!
+    weight: 1.65,
+    build(x, s) {
+      const pre = Math.round(96 * s);
+      const thornX = x + pre;
+      const thornW = 34;
+      const island1 = Math.round(176 * s);
+      const pit1X = thornX + thornW + island1;
+      const pit1W = Math.round(112 * s);
+      // After clearing pit1 under the moving arch, player lands on island2 and hits a spring pad!
+      const island2 = Math.round(132 * s);
+      const springX = pit1X + pit1W + Math.round(island2 * 0.56);
+      const springW = 46;
+      const pit2X = springX + springW + 4;
+      const pit2W = Math.round(146 * s);
+      const post = Math.round(136 * s);
+      return {
+        length: (pit2X - x) + pit2W + post,
+        pits: [
+          { id: uid(), x: pit1X, width: pit1W },
+          { id: uid(), x: pit2X, width: pit2W },
+        ],
+        platforms: [
+          { id: uid(), kind: 'spring', x: springX, y: GROUND_Y - 14, width: springW, height: 14 },
+        ],
+        obstacles: [
+          { id: uid(), kind: 'thorn', x: thornX, y: GROUND_Y - 36, width: thornW, height: 36 },
+          // Gently bobbing torii gate: lowest bottom at GROUND_Y - 148 so 1 crisp hop always clears!
+          {
+            id: uid(),
+            kind: 'arch',
+            x: pit1X - 8,
+            baseY: GROUND_Y - 262,
+            y: GROUND_Y - 262,
+            width: pit1W + 16,
+            height: 102,
+            bobAmp: 12,
+            bobSpeed: 2.2,
+            bobPhase: (x * 0.009) % (Math.PI * 2),
+          },
+          // Bobbing wisp guarding low side of pit2 while spring arc vaults cleanly over it!
+          {
+            id: uid(),
+            kind: 'wisp',
+            x: pit2X + Math.round(pit2W * 0.46),
+            baseY: GROUND_Y - 46,
+            y: GROUND_Y - 46,
+            width: 26,
+            height: 26,
+            bobAmp: 16,
+            bobSpeed: 2.7,
+            bobPhase: (x * 0.015) % (Math.PI * 2),
+          },
+        ],
+        dews: [
+          { id: uid(), x: pit2X + Math.round(pit2W * 0.46) + 13, y: GROUND_Y - 148 },
+        ],
+      };
+    },
+  },
 ];
 
 /**
@@ -2373,7 +2615,7 @@ class PatternDirector {
       // Weighted random pick (slightly favors higher-tier chunks as distance grows)
       let totalWeight = 0;
       const weights = candidates.map((p) => {
-        const tierBoost = p.tier === tier ? 1.35 : 1.0;
+        const tierBoost = p.tier === tier ? 1.45 : p.tier === tier - 1 ? 1.15 : 0.9;
         const w = p.weight * tierBoost;
         totalWeight += w;
         return w;
@@ -2400,10 +2642,11 @@ class PatternDirector {
   }
 
   _getTier(distMeters) {
-    if (distMeters < 55) return 0;
-    if (distMeters < 155) return 1;
-    if (distMeters < 320) return 2;
-    return 3;
+    if (distMeters < 45) return 0;
+    if (distMeters < 130) return 1;
+    if (distMeters < 230) return 2;
+    if (distMeters < 350) return 3;
+    return 4;
   }
 
   _commitChunk(chunk, world) {
@@ -2420,6 +2663,9 @@ class PatternDirector {
       for (const o of chunk.obstacles) {
         world.obstacles.push({
           ...o,
+          baseX: o.baseX ?? o.x,
+          baseY: o.baseY ?? o.y,
+          angle: o.angle ?? 0,
           closeEvaluated: false,
           brinkArmed: false,
           brinkQuality: null,
@@ -2437,6 +2683,7 @@ class PatternDirector {
           crumbleTimer: 0,
           fallY: 0,
           fallVy: 0,
+          bounceAnim: 0,
         });
       }
     }
@@ -2622,12 +2869,33 @@ function diagnoseDeath(cause, player, world, hitObstacle, emptyTapRecent) {
         marginCm: cm,
       };
     }
+    if (hitObstacle.kind === 'wisp') {
+      return {
+        headline: '浮遊する鬼火に接触！',
+        detail: '上がった瞬間に下をくぐるか、下がった時に飛び越えよう',
+        marginCm: null,
+      };
+    }
+    if (hitObstacle.kind === 'slider') {
+      return {
+        headline: '転がり石輪に激突！',
+        detail: '軌道の動きを読んでタイミングよく飛び越えよう',
+        marginCm: null,
+      };
+    }
     const shortHeight = Math.max(2, Math.round(player.y - hitObstacle.y));
     const cm = Math.max(2, Math.round(shortHeight * 1.3));
     if (shortHeight <= 24) {
       return {
         headline: `あと ${cm}cm 高ければ…！`,
         detail: '紙一重！ほんの少し早く跳べば越えられた',
+        marginCm: cm,
+      };
+    }
+    if (hitObstacle.kind === 'thorn') {
+      return {
+        headline: '紅棘にかすってしまった…！',
+        detail: 'トゲの先の地形も見据えて跳ぼう',
         marginCm: cm,
       };
     }
@@ -2680,7 +2948,7 @@ function stepPhysics(sim, dt, events) {
     player.emptyTapTimer = Math.max(0, player.emptyTapTimer - dt);
   }
 
-  // Update dynamic platforms (bobbing floating stones & crumbling slabs)
+  // Update dynamic platforms (bobbing floating stones, crumbling slabs, spring animations)
   for (const pl of world.platforms) {
     if (pl.kind === 'float') {
       pl.prevY = pl.y;
@@ -2697,6 +2965,21 @@ function stepPhysics(sim, dt, events) {
         pl.fallVy += 1100 * dt;
         pl.fallY += pl.fallVy * dt;
       }
+    } else if (pl.kind === 'spring' && pl.bounceAnim > 0) {
+      pl.bounceAnim = Math.max(0, pl.bounceAnim - dt * 4.5);
+    }
+  }
+
+  // Update kinetic moving obstacles (bobbing wisps, horizontal stone wheels, moving arches)
+  for (const obs of world.obstacles) {
+    if (obs.kind === 'wisp' && obs.bobAmp) {
+      obs.y = obs.baseY + Math.sin(sim.elapsed * obs.bobSpeed + obs.bobPhase) * obs.bobAmp;
+    } else if (obs.kind === 'slider' && obs.moveAmp) {
+      const prevObsX = obs.x;
+      obs.x = obs.baseX + Math.sin(sim.elapsed * obs.moveSpeed + obs.movePhase) * obs.moveAmp;
+      obs.angle = (obs.angle || 0) + (obs.x - prevObsX) / (obs.width * 0.5);
+    } else if (obs.kind === 'arch' && obs.bobAmp) {
+      obs.y = obs.baseY + Math.sin(sim.elapsed * obs.bobSpeed + obs.bobPhase) * obs.bobAmp;
     }
   }
 
@@ -2792,12 +3075,31 @@ function stepPhysics(sim, dt, events) {
   const wasGrounded = player.grounded;
   let landedNow = false;
   let supported = false;
+  let bouncedSpring = false;
 
-  // 1. Check one-way top landing on platforms
+  // 1. Check spring bounce pads & one-way top landing on platforms
   if (player.vy >= 0) {
     const pHalf = PHYSICS.PLAYER_WIDTH * 0.45;
     for (const pl of world.platforms) {
       if (pl.crumbleState === 'fallen') continue;
+      if (pl.kind === 'spring') {
+        const withinSpringX = player.x + pHalf > pl.x - 2 && player.x - pHalf < pl.x + pl.width + 2;
+        if (withinSpringX && player.y >= pl.y - 4 && player.y <= GROUND_Y + 4) {
+          player.y = pl.y;
+          player.vy = PHYSICS.SPRING_VY;
+          player.grounded = false;
+          player.onPlatform = null;
+          player.coyoteTimer = 0;
+          player.airJumpsUsed = 0;
+          player.scaleX = 0.68;
+          player.scaleY = 1.38;
+          pl.bounceAnim = 1;
+          bouncedSpring = true;
+          events.push({ type: 'spring', x: pl.x + pl.width * 0.5, y: pl.y });
+          break;
+        }
+        continue;
+      }
       const withinX = player.x + pHalf > pl.x + 2 && player.x - pHalf < pl.x + pl.width - 2;
       const topY = pl.y;
       if (withinX) {
@@ -2819,8 +3121,8 @@ function stepPhysics(sim, dt, events) {
     }
   }
 
-  // 2. Check main ground (when not over a pit)
-  if (!supported) {
+  // 2. Check main ground (when not over a pit and didn't just launch off a spring)
+  if (!supported && !bouncedSpring) {
     player.onPlatform = null;
     const pit = getPitUnderFoot(player.x, world.pits);
     if (!pit && prevY <= GROUND_Y + 8 && player.y >= GROUND_Y) {
@@ -2919,13 +3221,25 @@ function stepPhysics(sim, dt, events) {
       return;
     }
 
-    // Track airborne vertical skim clearance while overlapping obstacle horizontally
+    // Track airborne/ducking vertical skim clearance while overlapping obstacle horizontally
     const horizOverlap = pBox.right > obs.x - 4 && pBox.left < obs.x + obs.width + 4;
     if (horizOverlap && !obs.closeEvaluated) {
       if (obs.kind === 'arch') {
         const clearance = pBox.top - (obs.y + obs.height);
         if (clearance >= 0 && clearance < obs.minClearance) {
           obs.minClearance = clearance;
+          obs.grazeUnder = true;
+        }
+      } else if (obs.kind === 'wisp') {
+        const overClear = obs.y - pBox.bottom;
+        const underClear = pBox.top - (obs.y + obs.height);
+        if (overClear >= 0 && overClear < obs.minClearance) {
+          obs.minClearance = overClear;
+          obs.grazeUnder = false;
+        }
+        if (underClear >= 0 && underClear < obs.minClearance) {
+          obs.minClearance = underClear;
+          obs.grazeUnder = true;
         }
       } else {
         const clearance = obs.y - pBox.bottom;
@@ -2965,12 +3279,13 @@ function stepPhysics(sim, dt, events) {
         } else if (obs.minClearance <= PHYSICS.CLOSE_GRAZE_MARGIN) {
           obs.closeEvaluated = true;
           const isPerfect = obs.minClearance <= 5;
+          const isUnder = obs.kind === 'arch' || obs.grazeUnder === true;
           triggerCloseCall(
             sim,
             isPerfect ? 'perfect' : 'close',
-            obs.kind === 'arch' ? 'arch_graze' : 'graze',
+            isUnder ? 'arch_graze' : 'graze',
             obs.x + obs.width * 0.5,
-            obs.kind === 'arch' ? obs.y + obs.height : obs.y,
+            isUnder ? obs.y + obs.height : obs.y,
             events
           );
         }
@@ -3749,6 +4064,35 @@ class GameEngine {
         break;
       }
 
+      case 'spring': {
+        this.camera.shake = Math.max(this.camera.shake, 2.2);
+        this.slashEffects.push({
+          kind: 'air_ring',
+          x: ev.x,
+          y: ev.y + 4,
+          life: 0,
+          maxLife: 0.42,
+          color: '#7CE8A8',
+        });
+        for (let i = 0; i < 14; i++) {
+          const ang = -Math.PI * 0.9 + Math.random() * Math.PI * 0.8;
+          const spd = 55 + Math.random() * 125;
+          this.particles.push({
+            x: ev.x + (Math.random() - 0.5) * 20,
+            y: ev.y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 50,
+            size: 2.5 + Math.random() * 3,
+            life: 0,
+            maxLife: 0.45 + Math.random() * 0.25,
+            color: i % 2 === 0 ? '#8CF2B5' : '#FFF1A8',
+            glow: true,
+            gravity: 160,
+          });
+        }
+        break;
+      }
+
       case 'death': {
         this.hitStopTimer = 0.085;
         this.camera.shake = 12;
@@ -4096,6 +4440,9 @@ class SoundEngine {
       case 'crumble_shake':
         this.playCrumbleTick();
         break;
+      case 'spring':
+        this.playSpring();
+        break;
       case 'death':
         this.stopAmbient();
         this.playDeath();
@@ -4187,6 +4534,13 @@ class SoundEngine {
   playCrumbleTick() {
     const t = this.ctx.currentTime;
     this._playFilteredNoise(t, 0.08, 950, 0.08, this.sfxGain);
+  }
+
+  playSpring() {
+    const t = this.ctx.currentTime;
+    this._playTone('sine', 240, 740, t, 0.2, 0.28, this.sfxGain);
+    this._playPluck(PENTATONIC[5], t + 0.02, 0.32, 0.22, this.sfxGain);
+    this._playPluck(PENTATONIC[8], t + 0.065, 0.36, 0.18, this.sfxGain);
   }
 
   playDeath() {
@@ -4423,9 +4777,10 @@ class GameRenderer {
       this._drawPlatform(ctx, pl, biome, t);
     }
 
-    // 9. Obstacles (moss boulders, steles, tall pillars, overhead torii arches)
+    // 9. Obstacles (moss boulders, thorns, wisps, rolling stone wheels, steles, tall pillars, overhead torii arches)
     for (const obs of sim.world.obstacles) {
-      if (obs.x + obs.width < viewLeft - 30 || obs.x > viewRight + 30) continue;
+      const pad = (obs.moveAmp || 0) + 30;
+      if (obs.x + obs.width + pad < viewLeft || obs.x - pad > viewRight) continue;
       this._drawObstacle(ctx, obs, biome, t);
     }
 
@@ -4813,6 +5168,69 @@ class GameRenderer {
 
     ctx.save();
 
+    // Springy luminous forest moss pad (跳ね苔・バウンスきのこ)
+    if (pl.kind === 'spring') {
+      const cx = x + pl.width * 0.5;
+      const anim = pl.bounceAnim || 0;
+      const stretchY = 1 + Math.sin(anim * Math.PI) * 0.55;
+      const stretchX = 1 - Math.sin(anim * Math.PI) * 0.22;
+      const pulse = 0.72 + 0.28 * Math.sin(t * 5.2 + x * 0.03);
+
+      // Soft emerald upward glow inviting the player to step on it!
+      const glow = ctx.createRadialGradient(cx, y + 4, 4, cx, y + 2, pl.width * 0.85);
+      glow.addColorStop(0, `rgba(124, 232, 168, ${0.42 * pulse})`);
+      glow.addColorStop(1, 'rgba(124, 232, 168, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.ellipse(cx, y + 6, pl.width * 0.78, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.translate(cx, GROUND_Y);
+      ctx.scale(stretchX, stretchY);
+
+      // Stem cushion
+      ctx.fillStyle = '#E8DFC5';
+      this._roundedRectPath(ctx, -pl.width * 0.28, -9, pl.width * 0.56, 9, 3);
+      ctx.fill();
+
+      // Plump emerald moss-cap dome
+      ctx.fillStyle = '#3EA874';
+      ctx.beginPath();
+      ctx.ellipse(0, -10, pl.width * 0.5, 8.5, 0, Math.PI, Math.PI * 2);
+      ctx.lineTo(pl.width * 0.5, -6);
+      ctx.quadraticCurveTo(0, -3, -pl.width * 0.5, -6);
+      ctx.closePath();
+      ctx.fill();
+
+      // Sunlit jade rim & glowing cream dots + upward chevron cue!
+      ctx.fillStyle = '#8CF2B5';
+      ctx.beginPath();
+      ctx.ellipse(0, -12.5, pl.width * 0.36, 3.5, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#FFF7D4';
+      ctx.beginPath();
+      ctx.arc(-10, -11, 2.2, 0, Math.PI * 2);
+      ctx.arc(0, -14, 2.5, 0, Math.PI * 2);
+      ctx.arc(10, -11, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle animated upward arrow shimmer above cap
+      const arrowY = -22 - ((t * 16) % 10);
+      const arrowA = Math.sin(((t * 16) % 10) / 10 * Math.PI) * 0.65;
+      ctx.strokeStyle = `rgba(164, 250, 198, ${arrowA})`;
+      ctx.lineWidth = 1.8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-5, arrowY + 4);
+      ctx.lineTo(0, arrowY);
+      ctx.lineTo(5, arrowY + 4);
+      ctx.stroke();
+
+      ctx.restore();
+      return;
+    }
+
     // Floating spirit-stone underside aura
     if (pl.kind === 'float') {
       const glow = ctx.createRadialGradient(x + pl.width * 0.5, y + pl.height + 6, 4, x + pl.width * 0.5, y + pl.height + 6, pl.width * 0.65);
@@ -4900,6 +5318,158 @@ class GameRenderer {
       ctx.lineTo(x + w * 0.7, y + 9);
       ctx.closePath();
       ctx.fill();
+    } else if (obs.kind === 'thorn') {
+      // Razor-sharp crimson bramble cluster (紅棘) — unmistakable spike silhouette!
+      ctx.fillStyle = 'rgba(0,0,0,0.26)';
+      ctx.beginPath();
+      ctx.ellipse(x + w * 0.5, y + h + 1, w * 0.58, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const spikes = [
+        { ox: 0.0, topX: 0.18, topY: 0.24, endX: 0.38 },
+        { ox: 0.24, topX: 0.50, topY: 0.0, endX: 0.76 },
+        { ox: 0.62, topX: 0.84, topY: 0.26, endX: 1.0 },
+      ];
+      for (const sp of spikes) {
+        ctx.fillStyle = '#2B1A1D';
+        ctx.beginPath();
+        ctx.moveTo(x + w * sp.ox, y + h);
+        ctx.lineTo(x + w * sp.topX, y + h * sp.topY);
+        ctx.lineTo(x + w * sp.endX, y + h);
+        ctx.closePath();
+        ctx.fill();
+
+        // Crimson-vermilion razor blade tip highlight
+        ctx.fillStyle = rgb(biome.dangerTint);
+        ctx.beginPath();
+        ctx.moveTo(x + w * (sp.ox * 0.45 + sp.topX * 0.55), y + h * (0.45 + sp.topY * 0.55));
+        ctx.lineTo(x + w * sp.topX, y + h * sp.topY - 2);
+        ctx.lineTo(x + w * (sp.endX * 0.45 + sp.topX * 0.55), y + h * (0.45 + sp.topY * 0.55));
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (obs.kind === 'wisp') {
+      // Bobbing thorny spirit-lantern orb (浮遊する鬼火棘玉) with vertical range tether!
+      const cx = x + w * 0.5;
+      const cy = y + h * 0.5;
+      const r = w * 0.48;
+
+      if (obs.bobAmp) {
+        const minY = obs.baseY - obs.bobAmp + h * 0.5;
+        const maxY = obs.baseY + obs.bobAmp + h * 0.5;
+        ctx.save();
+        ctx.setLineDash([3, 5]);
+        ctx.strokeStyle = rgb(biome.dangerTint, 0.34);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, minY);
+        ctx.lineTo(cx, maxY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = rgb(biome.dangerTint, 0.45);
+        ctx.beginPath();
+        ctx.arc(cx, minY, 2.3, 0, Math.PI * 2);
+        ctx.arc(cx, maxY, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Radiant fiery aura
+      const aura = ctx.createRadialGradient(cx, cy, 3, cx, cy, r * 2.4);
+      aura.addColorStop(0, rgb(biome.dangerTint, 0.58));
+      aura.addColorStop(1, rgb(biome.dangerTint, 0));
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 2.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rotating thorny star silhouette
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(t * 2.4 + (obs.bobPhase || 0));
+      ctx.fillStyle = '#2B191B';
+      const teeth = 8;
+      ctx.beginPath();
+      for (let i = 0; i < teeth * 2; i++) {
+        const rad = i % 2 === 0 ? r * 1.15 : r * 0.72;
+        const a = (i / (teeth * 2)) * Math.PI * 2;
+        if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      }
+      ctx.closePath();
+      ctx.fill();
+
+      // Glowing ember core
+      ctx.fillStyle = rgb(biome.dangerTint);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.56, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFF2C6';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (obs.kind === 'slider') {
+      // Horizontal patrolling stone guardian wheel (転がり石輪) + recessed ground track!
+      const cx = x + w * 0.5;
+      const cy = y + h * 0.5;
+      const r = w * 0.5;
+
+      if (obs.moveAmp) {
+        const trackLeft = obs.baseX - obs.moveAmp + 4;
+        const trackRight = obs.baseX + obs.moveAmp + w - 4;
+        ctx.fillStyle = 'rgba(18, 22, 24, 0.55)';
+        this._roundedRectPath(ctx, trackLeft, GROUND_Y - 3, trackRight - trackLeft, 5, 2);
+        ctx.fill();
+        ctx.fillStyle = rgb(biome.dangerTint, 0.7);
+        ctx.beginPath();
+        ctx.arc(trackLeft + 2, GROUND_Y - 0.5, 2.5, 0, Math.PI * 2);
+        ctx.arc(trackRight - 2, GROUND_Y - 0.5, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(cx, GROUND_Y + 1, r * 0.95, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rotating carved stone wheel with crimson spokes
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(obs.angle || 0);
+
+      ctx.fillStyle = rgb(biome.stoneColor);
+      ctx.strokeStyle = '#201819';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Outer crimson warning ring
+      ctx.strokeStyle = rgb(biome.dangerTint);
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 4 carved wheel spokes so rotation reads crisply!
+      ctx.strokeStyle = rgb(biome.stoneHighlight);
+      ctx.lineWidth = 2.4;
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * 3, Math.sin(a) * 3);
+        ctx.lineTo(Math.cos(a) * (r * 0.9), Math.sin(a) * (r * 0.9));
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#FFF0C2';
+      ctx.beginPath();
+      ctx.arc(0, 0, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     } else if (obs.kind === 'stele') {
       // Carved ancient stone stele with glowing vermilion-amber rune
       ctx.fillStyle = rgb(biome.stoneColor);
@@ -4943,12 +5513,20 @@ class GameRenderer {
       ctx.fillStyle = rgb(biome.dangerTint);
       ctx.fillRect(x + w * 0.5 - 1.5, y + 13, 3, 12);
     } else if (obs.kind === 'arch') {
-      // Overhead suspended wooden torii / mossy archway
+      // Overhead suspended wooden torii / mossy archway (static or kinetic bobbing!)
       const bottomY = y + h;
-      // Vertical support posts fading up toward sky
+      // Vertical support posts / kinetic spirit chains fading up toward sky
       ctx.fillStyle = rgb(biome.groundDeep, 0.85);
-      ctx.fillRect(x + 6, y - 60, 10, h + 60);
-      ctx.fillRect(x + w - 16, y - 60, 10, h + 60);
+      ctx.fillRect(x + 6, y - 80, 10, h + 80);
+      ctx.fillRect(x + w - 16, y - 80, 10, h + 80);
+      if (obs.bobAmp) {
+        // Golden kinetic chain links signaling vertical motion!
+        ctx.fillStyle = rgb(biome.lanternGlow, 0.78);
+        for (let cy = bottomY - 36; cy > y - 60; cy -= 14) {
+          ctx.fillRect(x + 9, cy, 4, 7);
+          ctx.fillRect(x + w - 13, cy, 4, 7);
+        }
+      }
 
       // Main crimson-lacquer & weathered timber crossbeam
       ctx.fillStyle = rgb(biome.groundDeep);
@@ -4968,8 +5546,8 @@ class GameRenderer {
         ctx.beginPath();
         ctx.moveTo(sx - 3, bottomY);
         ctx.lineTo(sx + 3, bottomY);
-        ctx.lineTo(sx + 2 + sway, bottomY + 10);
-        ctx.lineTo(sx - 2 + sway, bottomY + 10);
+        ctx.lineTo(sx + 2 + sway, bottomY + 7);
+        ctx.lineTo(sx - 2 + sway, bottomY + 7);
         ctx.closePath();
         ctx.fill();
       }

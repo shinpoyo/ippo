@@ -162,12 +162,33 @@ export function diagnoseDeath(cause, player, world, hitObstacle, emptyTapRecent)
         marginCm: cm,
       };
     }
+    if (hitObstacle.kind === 'wisp') {
+      return {
+        headline: '浮遊する鬼火に接触！',
+        detail: '上がった瞬間に下をくぐるか、下がった時に飛び越えよう',
+        marginCm: null,
+      };
+    }
+    if (hitObstacle.kind === 'slider') {
+      return {
+        headline: '転がり石輪に激突！',
+        detail: '軌道の動きを読んでタイミングよく飛び越えよう',
+        marginCm: null,
+      };
+    }
     const shortHeight = Math.max(2, Math.round(player.y - hitObstacle.y));
     const cm = Math.max(2, Math.round(shortHeight * 1.3));
     if (shortHeight <= 24) {
       return {
         headline: `あと ${cm}cm 高ければ…！`,
         detail: '紙一重！ほんの少し早く跳べば越えられた',
+        marginCm: cm,
+      };
+    }
+    if (hitObstacle.kind === 'thorn') {
+      return {
+        headline: '紅棘にかすってしまった…！',
+        detail: 'トゲの先の地形も見据えて跳ぼう',
         marginCm: cm,
       };
     }
@@ -220,7 +241,7 @@ export function stepPhysics(sim, dt, events) {
     player.emptyTapTimer = Math.max(0, player.emptyTapTimer - dt);
   }
 
-  // Update dynamic platforms (bobbing floating stones & crumbling slabs)
+  // Update dynamic platforms (bobbing floating stones, crumbling slabs, spring animations)
   for (const pl of world.platforms) {
     if (pl.kind === 'float') {
       pl.prevY = pl.y;
@@ -237,6 +258,21 @@ export function stepPhysics(sim, dt, events) {
         pl.fallVy += 1100 * dt;
         pl.fallY += pl.fallVy * dt;
       }
+    } else if (pl.kind === 'spring' && pl.bounceAnim > 0) {
+      pl.bounceAnim = Math.max(0, pl.bounceAnim - dt * 4.5);
+    }
+  }
+
+  // Update kinetic moving obstacles (bobbing wisps, horizontal stone wheels, moving arches)
+  for (const obs of world.obstacles) {
+    if (obs.kind === 'wisp' && obs.bobAmp) {
+      obs.y = obs.baseY + Math.sin(sim.elapsed * obs.bobSpeed + obs.bobPhase) * obs.bobAmp;
+    } else if (obs.kind === 'slider' && obs.moveAmp) {
+      const prevObsX = obs.x;
+      obs.x = obs.baseX + Math.sin(sim.elapsed * obs.moveSpeed + obs.movePhase) * obs.moveAmp;
+      obs.angle = (obs.angle || 0) + (obs.x - prevObsX) / (obs.width * 0.5);
+    } else if (obs.kind === 'arch' && obs.bobAmp) {
+      obs.y = obs.baseY + Math.sin(sim.elapsed * obs.bobSpeed + obs.bobPhase) * obs.bobAmp;
     }
   }
 
@@ -332,12 +368,31 @@ export function stepPhysics(sim, dt, events) {
   const wasGrounded = player.grounded;
   let landedNow = false;
   let supported = false;
+  let bouncedSpring = false;
 
-  // 1. Check one-way top landing on platforms
+  // 1. Check spring bounce pads & one-way top landing on platforms
   if (player.vy >= 0) {
     const pHalf = PHYSICS.PLAYER_WIDTH * 0.45;
     for (const pl of world.platforms) {
       if (pl.crumbleState === 'fallen') continue;
+      if (pl.kind === 'spring') {
+        const withinSpringX = player.x + pHalf > pl.x - 2 && player.x - pHalf < pl.x + pl.width + 2;
+        if (withinSpringX && player.y >= pl.y - 4 && player.y <= GROUND_Y + 4) {
+          player.y = pl.y;
+          player.vy = PHYSICS.SPRING_VY;
+          player.grounded = false;
+          player.onPlatform = null;
+          player.coyoteTimer = 0;
+          player.airJumpsUsed = 0;
+          player.scaleX = 0.68;
+          player.scaleY = 1.38;
+          pl.bounceAnim = 1;
+          bouncedSpring = true;
+          events.push({ type: 'spring', x: pl.x + pl.width * 0.5, y: pl.y });
+          break;
+        }
+        continue;
+      }
       const withinX = player.x + pHalf > pl.x + 2 && player.x - pHalf < pl.x + pl.width - 2;
       const topY = pl.y;
       if (withinX) {
@@ -359,8 +414,8 @@ export function stepPhysics(sim, dt, events) {
     }
   }
 
-  // 2. Check main ground (when not over a pit)
-  if (!supported) {
+  // 2. Check main ground (when not over a pit and didn't just launch off a spring)
+  if (!supported && !bouncedSpring) {
     player.onPlatform = null;
     const pit = getPitUnderFoot(player.x, world.pits);
     if (!pit && prevY <= GROUND_Y + 8 && player.y >= GROUND_Y) {
@@ -459,13 +514,25 @@ export function stepPhysics(sim, dt, events) {
       return;
     }
 
-    // Track airborne vertical skim clearance while overlapping obstacle horizontally
+    // Track airborne/ducking vertical skim clearance while overlapping obstacle horizontally
     const horizOverlap = pBox.right > obs.x - 4 && pBox.left < obs.x + obs.width + 4;
     if (horizOverlap && !obs.closeEvaluated) {
       if (obs.kind === 'arch') {
         const clearance = pBox.top - (obs.y + obs.height);
         if (clearance >= 0 && clearance < obs.minClearance) {
           obs.minClearance = clearance;
+          obs.grazeUnder = true;
+        }
+      } else if (obs.kind === 'wisp') {
+        const overClear = obs.y - pBox.bottom;
+        const underClear = pBox.top - (obs.y + obs.height);
+        if (overClear >= 0 && overClear < obs.minClearance) {
+          obs.minClearance = overClear;
+          obs.grazeUnder = false;
+        }
+        if (underClear >= 0 && underClear < obs.minClearance) {
+          obs.minClearance = underClear;
+          obs.grazeUnder = true;
         }
       } else {
         const clearance = obs.y - pBox.bottom;
@@ -505,12 +572,13 @@ export function stepPhysics(sim, dt, events) {
         } else if (obs.minClearance <= PHYSICS.CLOSE_GRAZE_MARGIN) {
           obs.closeEvaluated = true;
           const isPerfect = obs.minClearance <= 5;
+          const isUnder = obs.kind === 'arch' || obs.grazeUnder === true;
           triggerCloseCall(
             sim,
             isPerfect ? 'perfect' : 'close',
-            obs.kind === 'arch' ? 'arch_graze' : 'graze',
+            isUnder ? 'arch_graze' : 'graze',
             obs.x + obs.width * 0.5,
-            obs.kind === 'arch' ? obs.y + obs.height : obs.y,
+            isUnder ? obs.y + obs.height : obs.y,
             events
           );
         }

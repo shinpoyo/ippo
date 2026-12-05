@@ -122,6 +122,9 @@ export class SoundEngine {
       case 'crumble_shake':
         this.playCrumbleTick();
         break;
+      case 'spring':
+        this.playSpring();
+        break;
       case 'death':
         this.stopAmbient();
         this.playDeath();
@@ -213,6 +216,13 @@ export class SoundEngine {
   playCrumbleTick() {
     const t = this.ctx.currentTime;
     this._playFilteredNoise(t, 0.08, 950, 0.08, this.sfxGain);
+  }
+
+  playSpring() {
+    const t = this.ctx.currentTime;
+    this._playTone('sine', 240, 740, t, 0.2, 0.28, this.sfxGain);
+    this._playPluck(PENTATONIC[5], t + 0.02, 0.32, 0.22, this.sfxGain);
+    this._playPluck(PENTATONIC[8], t + 0.065, 0.36, 0.18, this.sfxGain);
   }
 
   playDeath() {

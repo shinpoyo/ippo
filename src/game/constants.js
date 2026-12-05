@@ -20,6 +20,7 @@ export const PHYSICS = {
   // "一歩だけジャンプ" vertical physics — asymmetric gravity for crisp takeoff & hang-time
   JUMP_VY: -556,
   AIR_JUMP_VY: -504,
+  SPRING_VY: -668,
   GRAVITY_UP: 1520,
   GRAVITY_APEX: 1120,
   GRAVITY_DOWN: 1980,
