@@ -366,12 +366,12 @@ describe('PatternDirector Solvability & Fairness Guarantees', () => {
     assert.ok(s2000 <= PHYSICS.BASE_SPEED + PHYSICS.SPEED_GAIN + 0.1);
   });
 
-  it('guarantees every single pattern in PATTERNS is comfortably passable by actual 120Hz physics at 1.0x and 1.4x speed', () => {
-    assert.ok(PATTERNS.length >= 25, `Should have 25+ rich patterns (got ${PATTERNS.length})`);
+  it('guarantees every single pattern in PATTERNS is passable at 1.0x and 1.4x speed AND spring patterns require active dodging', () => {
+    assert.ok(PATTERNS.length >= 27, `Should have 27+ rich patterns (got ${PATTERNS.length})`);
     for (const pat of PATTERNS) {
       for (const speedMult of [1.0, 1.4]) {
         const built = pat.build(220, speedMult);
-        const runTrial = (j1, j2) => {
+        const runTrial = (j1, j2, j3 = null) => {
           const eng = new GameEngine({ storage: createMemoryStorage() });
           eng.startRun(1);
           eng.sim.pips = 3;
@@ -406,7 +406,8 @@ describe('PatternDirector Solvability & Fairness Guarantees', () => {
           };
           let t1 = false;
           let t2 = false;
-          for (let step = 0; step < 1200 && eng.sim.phase === 'playing'; step++) {
+          let t3 = false;
+          for (let step = 0; step < 1500 && eng.sim.phase === 'playing'; step++) {
             if (j1 !== null && !t1 && eng.sim.player.x >= j1) {
               eng.triggerTap();
               t1 = true;
@@ -415,26 +416,53 @@ describe('PatternDirector Solvability & Fairness Guarantees', () => {
               eng.triggerTap();
               t2 = true;
             }
+            if (j3 !== null && !t3 && eng.sim.player.x >= j3) {
+              eng.triggerTap();
+              t3 = true;
+            }
             eng.update(FIXED_DT);
             if (eng.sim.player.x > 220 + built.length) return true;
           }
           return false;
         };
 
-        if (pat.minPips === 0) {
+        // Every spring pattern must NOT be a boring passive auto-clear: 0 taps must fail!
+        const hasSpring = (built.platforms || []).some((p) => p.kind === 'spring');
+        if (hasSpring) {
           assert.equal(
-            runTrial(null, null),
-            true,
-            `0-pip spring pattern "${pat.id}" at ${speedMult}x speed must clear passively with zero taps`
+            runTrial(null, null, null),
+            false,
+            `Spring pattern "${pat.id}" at ${speedMult}x must force active dodging (passive 0-tap run should NOT clear!)`
+          );
+        }
+
+        let passingSlots = 0;
+        if (pat.minPips === 3) {
+          // 3-step compound search (e.g. grand_master_trial: thorn -> pit+arch -> spring+abyss air-step)
+          for (let j1 = 220; j1 <= 220 + built.length * 0.4; j1 += 12) {
+            let foundForJ1 = false;
+            for (let j2 = j1 + Math.round(140 * speedMult); j2 <= j1 + Math.round(310 * speedMult) && !foundForJ1; j2 += 18) {
+              for (let j3 = j2 + Math.round(180 * speedMult); j3 <= 220 + built.length - 60; j3 += 24) {
+                if (runTrial(j1, j2, j3)) {
+                  foundForJ1 = true;
+                  break;
+                }
+              }
+            }
+            if (foundForJ1) passingSlots++;
+          }
+          const safeWindow = passingSlots * 12;
+          assert.ok(
+            safeWindow >= 48,
+            `3-pip pattern "${pat.id}" at ${speedMult}x speed must have >= 48u safe window (got ${safeWindow}u)`
           );
           continue;
         }
 
-        let passingSlots = 0;
         for (let j1 = 200; j1 <= 220 + built.length - 40; j1 += 8) {
           const j2List = pat.minPips === 1 ? [null] : Array.from({ length: 22 }, (_, k) => j1 + 45 + k * 24);
           for (const j2 of j2List) {
-            if (runTrial(j1, j2)) {
+            if (runTrial(j1, j2, null)) {
               passingSlots++;
               break;
             }
@@ -449,7 +477,7 @@ describe('PatternDirector Solvability & Fairness Guarantees', () => {
     }
   });
 
-  it('supports kinetic gimmicks: 0-pip spring bounce pad, oscillating wisp, and horizontal rolling stone wheel', () => {
+  it('supports kinetic gimmicks: super-high 230u spring, elevated double-spring chain, oscillating wisp, and rolling wheel', () => {
     const events = [];
     const eng = new GameEngine({ storage: createMemoryStorage(), onEvent: (ev) => events.push(ev) });
     eng.startRun(303);
@@ -458,10 +486,12 @@ describe('PatternDirector Solvability & Fairness Guarantees', () => {
       pits: [],
       platforms: [
         { id: 1, kind: 'spring', x: 210, y: GROUND_Y - 14, width: 46, height: 14, baseY: GROUND_Y - 14, crumbleState: 'solid', crumbleTimer: 0, fallY: 0, fallVy: 0, bounceAnim: 0 },
+        { id: 4, kind: 'stone', x: 430, y: GROUND_Y - 72, width: 84, height: 18, baseY: GROUND_Y - 72, crumbleState: 'solid', crumbleTimer: 0, fallY: 0, fallVy: 0, bounceAnim: 0 },
+        { id: 5, kind: 'spring', x: 444, y: GROUND_Y - 86, width: 56, height: 14, baseY: GROUND_Y - 86, crumbleState: 'solid', crumbleTimer: 0, fallY: 0, fallVy: 0, bounceAnim: 0 },
       ],
       obstacles: [
-        { id: 2, kind: 'wisp', x: 520, baseX: 520, y: GROUND_Y - 72, baseY: GROUND_Y - 72, width: 28, height: 28, bobAmp: 34, bobSpeed: 2.6, bobPhase: 0, angle: 0, closeEvaluated: false, brinkArmed: false, brinkQuality: null, minClearance: Infinity, passed: false },
-        { id: 3, kind: 'slider', x: 760, baseX: 760, y: GROUND_Y - 34, baseY: GROUND_Y - 34, width: 34, height: 34, moveAmp: 45, moveSpeed: 2.4, movePhase: 0, angle: 0, closeEvaluated: false, brinkArmed: false, brinkQuality: null, minClearance: Infinity, passed: false },
+        { id: 2, kind: 'wisp', x: 920, baseX: 920, y: GROUND_Y - 72, baseY: GROUND_Y - 72, width: 28, height: 28, bobAmp: 34, bobSpeed: 2.6, bobPhase: 0, angle: 0, closeEvaluated: false, brinkArmed: false, brinkQuality: null, minClearance: Infinity, passed: false },
+        { id: 3, kind: 'slider', x: 1160, baseX: 1160, y: GROUND_Y - 34, baseY: GROUND_Y - 34, width: 34, height: 34, moveAmp: 45, moveSpeed: 2.4, movePhase: 0, angle: 0, closeEvaluated: false, brinkArmed: false, brinkQuality: null, minClearance: Infinity, passed: false },
       ],
       shrines: [],
       dews: [],
@@ -469,17 +499,23 @@ describe('PatternDirector Solvability & Fairness Guarantees', () => {
     };
 
     const startPips = eng.sim.pips;
-    let minY = GROUND_Y;
-    for (let i = 0; i < 140 && eng.sim.phase === 'playing'; i++) {
+    let firstPeakH = 0;
+    let maxPeakH = 0;
+    for (let i = 0; i < 320 && eng.sim.phase === 'playing'; i++) {
       eng.update(FIXED_DT);
-      minY = Math.min(minY, eng.sim.player.y);
+      const h = GROUND_Y - eng.sim.player.y;
+      if (events.filter((e) => e.type === 'spring').length === 1) firstPeakH = Math.max(firstPeakH, h);
+      maxPeakH = Math.max(maxPeakH, h);
     }
 
-    assert.ok(events.some((e) => e.type === 'spring'), 'Stepping onto spring moss pad must emit spring event');
-    assert.equal(eng.sim.pips, startPips, 'Spring bounce must spend ZERO jump pips');
-    assert.ok(GROUND_Y - minY >= 135, `Spring bounce peak should reach ~145u (got ${(GROUND_Y - minY).toFixed(1)}u)`);
+    const springEvents = events.filter((e) => e.type === 'spring');
+    assert.ok(springEvents.length >= 2, `Should chain both ground and elevated springs (got ${springEvents.length})`);
+    assert.equal(springEvents[1].chain, 2, 'Second consecutive spring must report chain=2');
+    assert.equal(eng.sim.pips, startPips, 'Spring bounces must spend ZERO jump pips');
+    assert.ok(firstPeakH >= 220, `Single super-high spring bounce should reach >= 220u (got ${firstPeakH.toFixed(1)}u)`);
+    assert.ok(maxPeakH >= 295, `Elevated second spring bounce should soar >= 295u (got ${maxPeakH.toFixed(1)}u)`);
     assert.notEqual(eng.sim.world.obstacles[0].y, GROUND_Y - 72, 'Wisp obstacle should oscillate vertically');
-    assert.notEqual(eng.sim.world.obstacles[1].x, 760, 'Slider stone wheel should patrol horizontally');
+    assert.notEqual(eng.sim.world.obstacles[1].x, 1160, 'Slider stone wheel should patrol horizontally');
     assert.notEqual(eng.sim.world.obstacles[1].angle, 0, 'Slider stone wheel should rotate with velocity');
   });
 });

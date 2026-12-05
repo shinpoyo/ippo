@@ -208,6 +208,8 @@ export class GameEngine {
         coyoteTimer: PHYSICS.COYOTE_TIME,
         jumpBuffer: 0,
         airJumpsUsed: 0,
+        springFlight: false,
+        springChain: 0,
         emptyTapNotified: false,
         emptyTapTimer: 0,
         jumpsMade: 0,
@@ -261,6 +263,7 @@ export class GameEngine {
     this.pipSparks = [];
     this.hitStopTimer = 0;
     this.camera.x = startX;
+    this.camera.y = 0;
     this.camera.shake = 0;
     this.camera.zoom = 1;
     this.camera.targetZoom = 1;
@@ -373,13 +376,36 @@ export class GameEngine {
       this.sim.deathTimer += dt;
     }
 
-    // Update camera smoothly
+    // Update camera smoothly (including vertical skyward look-up during super-high spring flights!)
     this.camera.x += (this.sim.player.x - this.camera.x) * Math.min(1, dt * 18);
+    const skyLift = Math.max(0, (GROUND_Y - 135) - this.sim.player.y);
+    const targetCamY = Math.min(115, skyLift * 0.48);
+    this.camera.y += (targetCamY - this.camera.y) * Math.min(1, dt * 7.5);
+
+    const restZoom = this.sim.player.springFlight && this.sim.player.y < GROUND_Y - 110 ? 0.94 : 1;
     this.camera.zoom += (this.camera.targetZoom - this.camera.zoom) * Math.min(1, dt * 10);
-    this.camera.targetZoom += (1 - this.camera.targetZoom) * Math.min(1, dt * 6.5);
+    this.camera.targetZoom += (restZoom - this.camera.targetZoom) * Math.min(1, dt * 6.5);
     if (this.camera.shake > 0) this.camera.shake = Math.max(0, this.camera.shake - dt * 28);
     if (this.camera.flashAlpha > 0) this.camera.flashAlpha = Math.max(0, this.camera.flashAlpha - dt * 2.8);
     if (this.camera.pipShake > 0) this.camera.pipShake = Math.max(0, this.camera.pipShake - dt * 5);
+
+    // Emit luminous wind-spore trail while rocketing upward from a spring pad!
+    if (this.sim.phase === 'playing' && this.sim.player.springFlight && this.sim.player.vy < -150) {
+      if (Math.random() < Math.min(1, dt * 42)) {
+        this.particles.push({
+          x: this.sim.player.x + (Math.random() - 0.5) * 14,
+          y: this.sim.player.y - 6,
+          vx: -60 - Math.random() * 55,
+          vy: 40 + Math.random() * 65,
+          size: 2.2 + Math.random() * 2.4,
+          life: 0,
+          maxLife: 0.34 + Math.random() * 0.2,
+          color: this.sim.player.springChain >= 2 ? '#FFE588' : '#8CF2B5',
+          glow: true,
+          gravity: 50,
+        });
+      }
+    }
 
     this._updateScarf(dt, this.sim.player.vx);
     this._updateOrbs(dt);
@@ -679,29 +705,47 @@ export class GameEngine {
       }
 
       case 'spring': {
-        this.camera.shake = Math.max(this.camera.shake, 2.2);
+        const isChain = (ev.chain || 1) >= 2;
+        this.camera.shake = Math.max(this.camera.shake, isChain ? 4.4 : 2.8);
+        this.camera.targetZoom = Math.min(this.camera.targetZoom, isChain ? 0.91 : 0.945);
+        this.camera.flashAlpha = Math.max(this.camera.flashAlpha, isChain ? 0.2 : 0.08);
+        this.camera.flashColor = isChain ? '#FFF2A6' : '#A6F7C8';
         this.slashEffects.push({
           kind: 'air_ring',
           x: ev.x,
           y: ev.y + 4,
           life: 0,
-          maxLife: 0.42,
-          color: '#7CE8A8',
+          maxLife: isChain ? 0.52 : 0.44,
+          color: isChain ? '#FFE57F' : '#7CE8A8',
         });
-        for (let i = 0; i < 14; i++) {
-          const ang = -Math.PI * 0.9 + Math.random() * Math.PI * 0.8;
-          const spd = 55 + Math.random() * 125;
+        if (isChain) {
+          this.callouts.push({
+            x: ev.x + 12,
+            y: ev.y - 46,
+            text: '二段大跳躍!!',
+            subtext: '超高空スカイウェイ',
+            color: '#FFE680',
+            accent: '#56D696',
+            scale: 1.12,
+            life: 0,
+            maxLife: 1.0,
+          });
+        }
+        const count = isChain ? 24 : 18;
+        for (let i = 0; i < count; i++) {
+          const ang = -Math.PI * 0.92 + Math.random() * Math.PI * 0.84;
+          const spd = 75 + Math.random() * (isChain ? 180 : 140);
           this.particles.push({
-            x: ev.x + (Math.random() - 0.5) * 20,
+            x: ev.x + (Math.random() - 0.5) * 24,
             y: ev.y,
             vx: Math.cos(ang) * spd,
-            vy: Math.sin(ang) * spd - 50,
-            size: 2.5 + Math.random() * 3,
+            vy: Math.sin(ang) * spd - 75,
+            size: 2.5 + Math.random() * 3.2,
             life: 0,
-            maxLife: 0.45 + Math.random() * 0.25,
+            maxLife: 0.48 + Math.random() * 0.28,
             color: i % 2 === 0 ? '#8CF2B5' : '#FFF1A8',
             glow: true,
-            gravity: 160,
+            gravity: 140,
           });
         }
         break;

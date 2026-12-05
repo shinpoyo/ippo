@@ -415,26 +415,30 @@ export const PATTERNS = [
 
   // ================= NEW KINETIC & COMPOUND GIMMICKS =================
   {
-    id: 'spring_pillar_vault',
+    id: 'spring_sky_thorn_dodge',
     tier: 1,
-    minPips: 0, // Zero pips needed: stepping on 跳ね苔 launches you FREE over the tall pillar!
-    weight: 1.25,
+    minPips: 1, // Super-high spring launch (230u!) vaults colossal pillar, but thorns wait at touchdown -> forces mid-air step dodge!
+    weight: 1.35,
     build(x, s) {
-      const pre = Math.round(88 * s);
+      const pre = Math.round(86 * s);
       const springX = x + pre;
       const springW = 46;
-      const pillarX = springX + springW + Math.round(52 * s);
-      const post = Math.round(145 * s);
+      const pillarX = springX + Math.round(92 * s);
+      const thornX = springX + Math.round(256 * s);
+      const thornW = 40;
+      const post = Math.round(156 * s);
       return {
-        length: (pillarX - x) + 38 + post,
+        length: (thornX - x) + thornW + post,
         platforms: [
           { id: uid(), kind: 'spring', x: springX, y: GROUND_Y - 14, width: springW, height: 14 },
         ],
         obstacles: [
-          { id: uid(), kind: 'pillar', x: pillarX, y: GROUND_Y - 114, width: 38, height: 114 },
+          { id: uid(), kind: 'pillar', x: pillarX, y: GROUND_Y - 168, width: 40, height: 168 },
+          { id: uid(), kind: 'thorn', x: thornX, y: GROUND_Y - 40, width: thornW, height: 40 },
         ],
         dews: [
-          { id: uid(), x: pillarX + 19, y: GROUND_Y - 154 },
+          { id: uid(), x: pillarX + 20, y: GROUND_Y - 224 },
+          { id: uid(), x: thornX + 20, y: GROUND_Y - 134 },
         ],
       };
     },
@@ -497,25 +501,67 @@ export const PATTERNS = [
     },
   },
   {
-    id: 'spring_over_chasm',
+    id: 'spring_arch_trap',
     tier: 2,
-    minPips: 0, // Free bounce across a wide abyss with a sky dewdrop on the arc!
-    weight: 1.2,
+    minPips: 1, // Trap spring right under a hanging torii gate: stepping on it bonks the arch -> MUST hop OVER the spring!
+    weight: 1.3,
     build(x, s) {
-      const pre = Math.round(84 * s);
+      const pre = Math.round(112 * s);
+      const springX = x + pre;
+      const springW = 42;
+      const archX = springX + Math.round(24 * s);
+      const archW = Math.round(108 * s);
+      const post = Math.round(128 * s);
+      return {
+        length: (archX - x) + archW + post,
+        platforms: [
+          { id: uid(), kind: 'spring', x: springX, y: GROUND_Y - 14, width: springW, height: 14 },
+        ],
+        obstacles: [
+          // Bottom edge at GROUND_Y - 148: normal 1-step jump clears spring & ducks safely under; bouncing hits head!
+          { id: uid(), kind: 'arch', x: archX, y: GROUND_Y - 254, width: archW, height: 106 },
+        ],
+        dews: [
+          { id: uid(), x: archX + Math.round(archW * 0.5), y: GROUND_Y - 82 },
+        ],
+      };
+    },
+  },
+  {
+    id: 'spring_abyss_airstep',
+    tier: 2,
+    minPips: 1, // Massive Grand Canyon bounce + sky wisp: passive spring falls ~100u short -> forces mid-air step & sky dodge!
+    weight: 1.35,
+    build(x, s) {
+      const pre = Math.round(86 * s);
       const springX = x + pre;
       const springW = 46;
       const pitX = springX + springW + 4;
-      const pitW = Math.round(150 * s);
-      const post = Math.round(128 * s);
+      const pitW = Math.round(316 * s);
+      const wispX = pitX + Math.round(pitW * 0.44);
+      const post = Math.round(138 * s);
       return {
         length: (pitX - x) + pitW + post,
         pits: [{ id: uid(), x: pitX, width: pitW }],
         platforms: [
           { id: uid(), kind: 'spring', x: springX, y: GROUND_Y - 14, width: springW, height: 14 },
         ],
+        obstacles: [
+          {
+            id: uid(),
+            kind: 'wisp',
+            x: wispX,
+            baseY: GROUND_Y - 146,
+            y: GROUND_Y - 146,
+            width: 28,
+            height: 28,
+            bobAmp: 26,
+            bobSpeed: 2.5,
+            bobPhase: (x * 0.015) % (Math.PI * 2),
+          },
+        ],
         dews: [
-          { id: uid(), x: pitX + Math.round(pitW * 0.45), y: GROUND_Y - 146 },
+          { id: uid(), x: pitX + Math.round(pitW * 0.72), y: GROUND_Y - 228 },
         ],
       };
     },
@@ -539,6 +585,43 @@ export const PATTERNS = [
         obstacles: [
           { id: uid(), kind: 'thorn', x: thornX, y: GROUND_Y - 36, width: thornW, height: 36 },
           { id: uid(), kind: 'arch', x: pitX - 8, y: GROUND_Y - 248, width: pitW + 16, height: 102 },
+        ],
+      };
+    },
+  },
+  {
+    id: 'spring_double_skyway',
+    tier: 3,
+    minPips: 1, // Two-stage sky spring chain! Air-step from spring #1 onto elevated spring #2 -> 300u+ soar over colossal sky-pillar!
+    weight: 1.45,
+    build(x, s) {
+      const pre = Math.round(86 * s);
+      const spring1X = x + pre;
+      const springW = 46;
+      const pillar1X = spring1X + Math.round(84 * s);
+      const pitX = pillar1X + 38 + Math.round(12 * s);
+      const platX = spring1X + Math.round(308 * s);
+      const platW = Math.round(84 * s);
+      const spring2W = Math.round(58 * s);
+      const spring2X = platX + Math.round((platW - spring2W) * 0.5);
+      const pitEndX = platX + platW + Math.round(48 * s);
+      const pitW = pitEndX - pitX;
+      const pillar2X = pitEndX + Math.round(34 * s);
+      const post = Math.round(180 * s);
+      return {
+        length: (pillar2X - x) + 42 + post,
+        pits: [{ id: uid(), x: pitX, width: pitW }],
+        platforms: [
+          { id: uid(), kind: 'spring', x: spring1X, y: GROUND_Y - 14, width: springW, height: 14 },
+          { id: uid(), kind: 'stone', x: platX, y: GROUND_Y - 72, width: platW, height: 18 },
+          { id: uid(), kind: 'spring', x: spring2X, y: GROUND_Y - 86, width: spring2W, height: 14 },
+        ],
+        obstacles: [
+          { id: uid(), kind: 'pillar', x: pillar1X, y: GROUND_Y - 162, width: 38, height: 162 },
+          { id: uid(), kind: 'pillar', x: pillar2X, y: GROUND_Y - 212, width: 42, height: 212 },
+        ],
+        dews: [
+          { id: uid(), x: pillar2X + 21, y: GROUND_Y - 266 },
         ],
       };
     },
@@ -593,7 +676,7 @@ export const PATTERNS = [
   {
     id: 'grand_master_trial',
     tier: 4,
-    minPips: 2, // Ultimate compound sequence: トゲ -> 崖+昇降門 -> 跳ね苔(無料!)で鬼火＆第二の崖を大跳躍!
+    minPips: 3, // Ultimate compound sequence: トゲ -> 崖+昇降門 -> 着地先の跳ね苔で超高空発射 -> 高空鬼火＆大渓谷を空中ステップで突破!
     weight: 1.65,
     build(x, s) {
       const pre = Math.round(96 * s);
@@ -602,13 +685,13 @@ export const PATTERNS = [
       const island1 = Math.round(176 * s);
       const pit1X = thornX + thornW + island1;
       const pit1W = Math.round(112 * s);
-      // After clearing pit1 under the moving arch, player lands on island2 and hits a spring pad!
+      // After clearing pit1 under the moving arch, player lands on island2 and hits a high-power spring pad!
       const island2 = Math.round(132 * s);
       const springX = pit1X + pit1W + Math.round(island2 * 0.56);
       const springW = 46;
       const pit2X = springX + springW + 4;
-      const pit2W = Math.round(146 * s);
-      const post = Math.round(136 * s);
+      const pit2W = Math.round(304 * s);
+      const post = Math.round(142 * s);
       return {
         length: (pit2X - x) + pit2W + post,
         pits: [
@@ -633,22 +716,22 @@ export const PATTERNS = [
             bobSpeed: 2.2,
             bobPhase: (x * 0.009) % (Math.PI * 2),
           },
-          // Bobbing wisp guarding low side of pit2 while spring arc vaults cleanly over it!
+          // High-altitude bobbing wisp over the Grand Canyon demanding a timed mid-air step!
           {
             id: uid(),
             kind: 'wisp',
-            x: pit2X + Math.round(pit2W * 0.46),
-            baseY: GROUND_Y - 46,
-            y: GROUND_Y - 46,
+            x: pit2X + Math.round(pit2W * 0.44),
+            baseY: GROUND_Y - 142,
+            y: GROUND_Y - 142,
             width: 26,
             height: 26,
-            bobAmp: 16,
-            bobSpeed: 2.7,
+            bobAmp: 24,
+            bobSpeed: 2.6,
             bobPhase: (x * 0.015) % (Math.PI * 2),
           },
         ],
         dews: [
-          { id: uid(), x: pit2X + Math.round(pit2W * 0.46) + 13, y: GROUND_Y - 148 },
+          { id: uid(), x: pit2X + Math.round(pit2W * 0.72), y: GROUND_Y - 224 },
         ],
       };
     },

@@ -1345,8 +1345,8 @@ body {
             <p>障害物や崖の<strong>本当に直前</strong>で跳ぶ、または紙一重でかすめて越えるとボーナス連鎖＆<strong>ジャンプ歩数が+1回復</strong>します。</p>
           </article>
           <article class="howto-item">
-            <h3>4. 動くギミックと複合地形</h3>
-            <p>歩数ゼロで大跳躍できる<strong>跳ね苔</strong>、上下する<strong>鬼火</strong>、往復する<strong>転がり石輪</strong>、頭上の<strong>古木の門</strong>を読み切り、後半の複合難所を突破しよう。</p>
+            <h3>4. 動くギミックと高空アクション</h3>
+            <p>超高空へ跳ね上がる<strong>跳ね苔</strong>からの空中回避や罠の見極め、上下する<strong>鬼火</strong>・往復する<strong>石輪</strong>・頭上の<strong>門</strong>を読み切り、後半の複合難所を突破しよう。</p>
           </article>
         </div>
         <div class="howto-footer">
@@ -1382,7 +1382,7 @@ const PHYSICS = {
   // "一歩だけジャンプ" vertical physics — asymmetric gravity for crisp takeoff & hang-time
   JUMP_VY: -556,
   AIR_JUMP_VY: -504,
-  SPRING_VY: -668,
+  SPRING_VY: -815,
   GRAVITY_UP: 1520,
   GRAVITY_APEX: 1120,
   GRAVITY_DOWN: 1980,
@@ -2223,26 +2223,30 @@ const PATTERNS = [
 
   // ================= NEW KINETIC & COMPOUND GIMMICKS =================
   {
-    id: 'spring_pillar_vault',
+    id: 'spring_sky_thorn_dodge',
     tier: 1,
-    minPips: 0, // Zero pips needed: stepping on 跳ね苔 launches you FREE over the tall pillar!
-    weight: 1.25,
+    minPips: 1, // Super-high spring launch (230u!) vaults colossal pillar, but thorns wait at touchdown -> forces mid-air step dodge!
+    weight: 1.35,
     build(x, s) {
-      const pre = Math.round(88 * s);
+      const pre = Math.round(86 * s);
       const springX = x + pre;
       const springW = 46;
-      const pillarX = springX + springW + Math.round(52 * s);
-      const post = Math.round(145 * s);
+      const pillarX = springX + Math.round(92 * s);
+      const thornX = springX + Math.round(256 * s);
+      const thornW = 40;
+      const post = Math.round(156 * s);
       return {
-        length: (pillarX - x) + 38 + post,
+        length: (thornX - x) + thornW + post,
         platforms: [
           { id: uid(), kind: 'spring', x: springX, y: GROUND_Y - 14, width: springW, height: 14 },
         ],
         obstacles: [
-          { id: uid(), kind: 'pillar', x: pillarX, y: GROUND_Y - 114, width: 38, height: 114 },
+          { id: uid(), kind: 'pillar', x: pillarX, y: GROUND_Y - 168, width: 40, height: 168 },
+          { id: uid(), kind: 'thorn', x: thornX, y: GROUND_Y - 40, width: thornW, height: 40 },
         ],
         dews: [
-          { id: uid(), x: pillarX + 19, y: GROUND_Y - 154 },
+          { id: uid(), x: pillarX + 20, y: GROUND_Y - 224 },
+          { id: uid(), x: thornX + 20, y: GROUND_Y - 134 },
         ],
       };
     },
@@ -2305,25 +2309,67 @@ const PATTERNS = [
     },
   },
   {
-    id: 'spring_over_chasm',
+    id: 'spring_arch_trap',
     tier: 2,
-    minPips: 0, // Free bounce across a wide abyss with a sky dewdrop on the arc!
-    weight: 1.2,
+    minPips: 1, // Trap spring right under a hanging torii gate: stepping on it bonks the arch -> MUST hop OVER the spring!
+    weight: 1.3,
     build(x, s) {
-      const pre = Math.round(84 * s);
+      const pre = Math.round(112 * s);
+      const springX = x + pre;
+      const springW = 42;
+      const archX = springX + Math.round(24 * s);
+      const archW = Math.round(108 * s);
+      const post = Math.round(128 * s);
+      return {
+        length: (archX - x) + archW + post,
+        platforms: [
+          { id: uid(), kind: 'spring', x: springX, y: GROUND_Y - 14, width: springW, height: 14 },
+        ],
+        obstacles: [
+          // Bottom edge at GROUND_Y - 148: normal 1-step jump clears spring & ducks safely under; bouncing hits head!
+          { id: uid(), kind: 'arch', x: archX, y: GROUND_Y - 254, width: archW, height: 106 },
+        ],
+        dews: [
+          { id: uid(), x: archX + Math.round(archW * 0.5), y: GROUND_Y - 82 },
+        ],
+      };
+    },
+  },
+  {
+    id: 'spring_abyss_airstep',
+    tier: 2,
+    minPips: 1, // Massive Grand Canyon bounce + sky wisp: passive spring falls ~100u short -> forces mid-air step & sky dodge!
+    weight: 1.35,
+    build(x, s) {
+      const pre = Math.round(86 * s);
       const springX = x + pre;
       const springW = 46;
       const pitX = springX + springW + 4;
-      const pitW = Math.round(150 * s);
-      const post = Math.round(128 * s);
+      const pitW = Math.round(316 * s);
+      const wispX = pitX + Math.round(pitW * 0.44);
+      const post = Math.round(138 * s);
       return {
         length: (pitX - x) + pitW + post,
         pits: [{ id: uid(), x: pitX, width: pitW }],
         platforms: [
           { id: uid(), kind: 'spring', x: springX, y: GROUND_Y - 14, width: springW, height: 14 },
         ],
+        obstacles: [
+          {
+            id: uid(),
+            kind: 'wisp',
+            x: wispX,
+            baseY: GROUND_Y - 146,
+            y: GROUND_Y - 146,
+            width: 28,
+            height: 28,
+            bobAmp: 26,
+            bobSpeed: 2.5,
+            bobPhase: (x * 0.015) % (Math.PI * 2),
+          },
+        ],
         dews: [
-          { id: uid(), x: pitX + Math.round(pitW * 0.45), y: GROUND_Y - 146 },
+          { id: uid(), x: pitX + Math.round(pitW * 0.72), y: GROUND_Y - 228 },
         ],
       };
     },
@@ -2347,6 +2393,43 @@ const PATTERNS = [
         obstacles: [
           { id: uid(), kind: 'thorn', x: thornX, y: GROUND_Y - 36, width: thornW, height: 36 },
           { id: uid(), kind: 'arch', x: pitX - 8, y: GROUND_Y - 248, width: pitW + 16, height: 102 },
+        ],
+      };
+    },
+  },
+  {
+    id: 'spring_double_skyway',
+    tier: 3,
+    minPips: 1, // Two-stage sky spring chain! Air-step from spring #1 onto elevated spring #2 -> 300u+ soar over colossal sky-pillar!
+    weight: 1.45,
+    build(x, s) {
+      const pre = Math.round(86 * s);
+      const spring1X = x + pre;
+      const springW = 46;
+      const pillar1X = spring1X + Math.round(84 * s);
+      const pitX = pillar1X + 38 + Math.round(12 * s);
+      const platX = spring1X + Math.round(308 * s);
+      const platW = Math.round(84 * s);
+      const spring2W = Math.round(58 * s);
+      const spring2X = platX + Math.round((platW - spring2W) * 0.5);
+      const pitEndX = platX + platW + Math.round(48 * s);
+      const pitW = pitEndX - pitX;
+      const pillar2X = pitEndX + Math.round(34 * s);
+      const post = Math.round(180 * s);
+      return {
+        length: (pillar2X - x) + 42 + post,
+        pits: [{ id: uid(), x: pitX, width: pitW }],
+        platforms: [
+          { id: uid(), kind: 'spring', x: spring1X, y: GROUND_Y - 14, width: springW, height: 14 },
+          { id: uid(), kind: 'stone', x: platX, y: GROUND_Y - 72, width: platW, height: 18 },
+          { id: uid(), kind: 'spring', x: spring2X, y: GROUND_Y - 86, width: spring2W, height: 14 },
+        ],
+        obstacles: [
+          { id: uid(), kind: 'pillar', x: pillar1X, y: GROUND_Y - 162, width: 38, height: 162 },
+          { id: uid(), kind: 'pillar', x: pillar2X, y: GROUND_Y - 212, width: 42, height: 212 },
+        ],
+        dews: [
+          { id: uid(), x: pillar2X + 21, y: GROUND_Y - 266 },
         ],
       };
     },
@@ -2401,7 +2484,7 @@ const PATTERNS = [
   {
     id: 'grand_master_trial',
     tier: 4,
-    minPips: 2, // Ultimate compound sequence: トゲ -> 崖+昇降門 -> 跳ね苔(無料!)で鬼火＆第二の崖を大跳躍!
+    minPips: 3, // Ultimate compound sequence: トゲ -> 崖+昇降門 -> 着地先の跳ね苔で超高空発射 -> 高空鬼火＆大渓谷を空中ステップで突破!
     weight: 1.65,
     build(x, s) {
       const pre = Math.round(96 * s);
@@ -2410,13 +2493,13 @@ const PATTERNS = [
       const island1 = Math.round(176 * s);
       const pit1X = thornX + thornW + island1;
       const pit1W = Math.round(112 * s);
-      // After clearing pit1 under the moving arch, player lands on island2 and hits a spring pad!
+      // After clearing pit1 under the moving arch, player lands on island2 and hits a high-power spring pad!
       const island2 = Math.round(132 * s);
       const springX = pit1X + pit1W + Math.round(island2 * 0.56);
       const springW = 46;
       const pit2X = springX + springW + 4;
-      const pit2W = Math.round(146 * s);
-      const post = Math.round(136 * s);
+      const pit2W = Math.round(304 * s);
+      const post = Math.round(142 * s);
       return {
         length: (pit2X - x) + pit2W + post,
         pits: [
@@ -2441,22 +2524,22 @@ const PATTERNS = [
             bobSpeed: 2.2,
             bobPhase: (x * 0.009) % (Math.PI * 2),
           },
-          // Bobbing wisp guarding low side of pit2 while spring arc vaults cleanly over it!
+          // High-altitude bobbing wisp over the Grand Canyon demanding a timed mid-air step!
           {
             id: uid(),
             kind: 'wisp',
-            x: pit2X + Math.round(pit2W * 0.46),
-            baseY: GROUND_Y - 46,
-            y: GROUND_Y - 46,
+            x: pit2X + Math.round(pit2W * 0.44),
+            baseY: GROUND_Y - 142,
+            y: GROUND_Y - 142,
             width: 26,
             height: 26,
-            bobAmp: 16,
-            bobSpeed: 2.7,
+            bobAmp: 24,
+            bobSpeed: 2.6,
             bobPhase: (x * 0.015) % (Math.PI * 2),
           },
         ],
         dews: [
-          { id: uid(), x: pit2X + Math.round(pit2W * 0.46) + 13, y: GROUND_Y - 148 },
+          { id: uid(), x: pit2X + Math.round(pit2W * 0.72), y: GROUND_Y - 224 },
         ],
       };
     },
@@ -2861,6 +2944,13 @@ function diagnoseDeath(cause, player, world, hitObstacle, emptyTapRecent) {
 
   if (cause === 'obstacle' && hitObstacle) {
     if (hitObstacle.kind === 'arch') {
+      if (player.springFlight) {
+        return {
+          headline: '跳ね苔で門に激突…！',
+          detail: '頭上に門がある時は、跳ね苔を飛び越えてくぐろう',
+          marginCm: null,
+        };
+      }
       const overUnits = Math.max(2, Math.round((hitObstacle.y + hitObstacle.height) - (player.y - PHYSICS.PLAYER_HEIGHT)));
       const cm = Math.max(2, Math.round(overUnits * 1.3));
       return {
@@ -2885,6 +2975,13 @@ function diagnoseDeath(cause, player, world, hitObstacle, emptyTapRecent) {
     }
     const shortHeight = Math.max(2, Math.round(player.y - hitObstacle.y));
     const cm = Math.max(2, Math.round(shortHeight * 1.3));
+    if (hitObstacle.kind === 'thorn' && player.springFlight) {
+      return {
+        headline: '着地点の紅棘に落下…！',
+        detail: '跳ね苔の降下中に空中ステップでトゲをかわそう',
+        marginCm: cm,
+      };
+    }
     if (shortHeight <= 24) {
       return {
         headline: `あと ${cm}cm 高ければ…！`,
@@ -3023,7 +3120,9 @@ function stepPhysics(sim, dt, events) {
       player.jumpBuffer = 0;
       player.grounded = false;
       player.coyoteTimer = 0;
-      player.vy = isAirStep ? PHYSICS.AIR_JUMP_VY : PHYSICS.JUMP_VY;
+      player.vy = isAirStep
+        ? (player.vy < PHYSICS.AIR_JUMP_VY ? Math.max(-940, player.vy - 160) : PHYSICS.AIR_JUMP_VY)
+        : PHYSICS.JUMP_VY;
       player.onPlatform = null;
       if (isAirStep) player.airJumpsUsed += 1;
 
@@ -3084,18 +3183,27 @@ function stepPhysics(sim, dt, events) {
       if (pl.crumbleState === 'fallen') continue;
       if (pl.kind === 'spring') {
         const withinSpringX = player.x + pHalf > pl.x - 2 && player.x - pHalf < pl.x + pl.width + 2;
-        if (withinSpringX && player.y >= pl.y - 4 && player.y <= GROUND_Y + 4) {
+        const onGroundSpring = pl.y >= GROUND_Y - 22 && player.y >= pl.y - 4 && player.y <= GROUND_Y + 4;
+        const landedOnElevatedSpring = prevY <= pl.y + 8 && player.y >= pl.y - 4 && player.y <= pl.y + pl.height + 12;
+        if (withinSpringX && (onGroundSpring || landedOnElevatedSpring)) {
           player.y = pl.y;
           player.vy = PHYSICS.SPRING_VY;
           player.grounded = false;
           player.onPlatform = null;
           player.coyoteTimer = 0;
           player.airJumpsUsed = 0;
-          player.scaleX = 0.68;
-          player.scaleY = 1.38;
+          player.springFlight = true;
+          player.springChain = (player.springChain || 0) + 1;
+          player.scaleX = 0.64;
+          player.scaleY = 1.44;
           pl.bounceAnim = 1;
           bouncedSpring = true;
-          events.push({ type: 'spring', x: pl.x + pl.width * 0.5, y: pl.y });
+          events.push({
+            type: 'spring',
+            x: pl.x + pl.width * 0.5,
+            y: pl.y,
+            chain: player.springChain,
+          });
           break;
         }
         continue;
@@ -3148,6 +3256,8 @@ function stepPhysics(sim, dt, events) {
 
   player.grounded = supported;
   if (landedNow) {
+    player.springFlight = false;
+    player.springChain = 0;
     player.scaleX = 1.32;
     player.scaleY = 0.72;
     events.push({ type: 'land', x: player.x, y: player.y });
@@ -3359,7 +3469,7 @@ function triggerCloseCall(sim, quality, reason, fxX, fxY, events) {
     brink_perfect: '神回避!!',
     brink_close: 'ギリギリ！',
     arch_graze: '紙一重くぐり！',
-    graze: '紙一重！',
+    graze: sim.player.springFlight ? (quality === 'perfect' ? '空中神回避!!' : '空中紙一重！') : '紙一重！',
   };
 
   events.push({
@@ -3594,6 +3704,8 @@ class GameEngine {
         coyoteTimer: PHYSICS.COYOTE_TIME,
         jumpBuffer: 0,
         airJumpsUsed: 0,
+        springFlight: false,
+        springChain: 0,
         emptyTapNotified: false,
         emptyTapTimer: 0,
         jumpsMade: 0,
@@ -3647,6 +3759,7 @@ class GameEngine {
     this.pipSparks = [];
     this.hitStopTimer = 0;
     this.camera.x = startX;
+    this.camera.y = 0;
     this.camera.shake = 0;
     this.camera.zoom = 1;
     this.camera.targetZoom = 1;
@@ -3759,13 +3872,36 @@ class GameEngine {
       this.sim.deathTimer += dt;
     }
 
-    // Update camera smoothly
+    // Update camera smoothly (including vertical skyward look-up during super-high spring flights!)
     this.camera.x += (this.sim.player.x - this.camera.x) * Math.min(1, dt * 18);
+    const skyLift = Math.max(0, (GROUND_Y - 135) - this.sim.player.y);
+    const targetCamY = Math.min(115, skyLift * 0.48);
+    this.camera.y += (targetCamY - this.camera.y) * Math.min(1, dt * 7.5);
+
+    const restZoom = this.sim.player.springFlight && this.sim.player.y < GROUND_Y - 110 ? 0.94 : 1;
     this.camera.zoom += (this.camera.targetZoom - this.camera.zoom) * Math.min(1, dt * 10);
-    this.camera.targetZoom += (1 - this.camera.targetZoom) * Math.min(1, dt * 6.5);
+    this.camera.targetZoom += (restZoom - this.camera.targetZoom) * Math.min(1, dt * 6.5);
     if (this.camera.shake > 0) this.camera.shake = Math.max(0, this.camera.shake - dt * 28);
     if (this.camera.flashAlpha > 0) this.camera.flashAlpha = Math.max(0, this.camera.flashAlpha - dt * 2.8);
     if (this.camera.pipShake > 0) this.camera.pipShake = Math.max(0, this.camera.pipShake - dt * 5);
+
+    // Emit luminous wind-spore trail while rocketing upward from a spring pad!
+    if (this.sim.phase === 'playing' && this.sim.player.springFlight && this.sim.player.vy < -150) {
+      if (Math.random() < Math.min(1, dt * 42)) {
+        this.particles.push({
+          x: this.sim.player.x + (Math.random() - 0.5) * 14,
+          y: this.sim.player.y - 6,
+          vx: -60 - Math.random() * 55,
+          vy: 40 + Math.random() * 65,
+          size: 2.2 + Math.random() * 2.4,
+          life: 0,
+          maxLife: 0.34 + Math.random() * 0.2,
+          color: this.sim.player.springChain >= 2 ? '#FFE588' : '#8CF2B5',
+          glow: true,
+          gravity: 50,
+        });
+      }
+    }
 
     this._updateScarf(dt, this.sim.player.vx);
     this._updateOrbs(dt);
@@ -4065,29 +4201,47 @@ class GameEngine {
       }
 
       case 'spring': {
-        this.camera.shake = Math.max(this.camera.shake, 2.2);
+        const isChain = (ev.chain || 1) >= 2;
+        this.camera.shake = Math.max(this.camera.shake, isChain ? 4.4 : 2.8);
+        this.camera.targetZoom = Math.min(this.camera.targetZoom, isChain ? 0.91 : 0.945);
+        this.camera.flashAlpha = Math.max(this.camera.flashAlpha, isChain ? 0.2 : 0.08);
+        this.camera.flashColor = isChain ? '#FFF2A6' : '#A6F7C8';
         this.slashEffects.push({
           kind: 'air_ring',
           x: ev.x,
           y: ev.y + 4,
           life: 0,
-          maxLife: 0.42,
-          color: '#7CE8A8',
+          maxLife: isChain ? 0.52 : 0.44,
+          color: isChain ? '#FFE57F' : '#7CE8A8',
         });
-        for (let i = 0; i < 14; i++) {
-          const ang = -Math.PI * 0.9 + Math.random() * Math.PI * 0.8;
-          const spd = 55 + Math.random() * 125;
+        if (isChain) {
+          this.callouts.push({
+            x: ev.x + 12,
+            y: ev.y - 46,
+            text: '二段大跳躍!!',
+            subtext: '超高空スカイウェイ',
+            color: '#FFE680',
+            accent: '#56D696',
+            scale: 1.12,
+            life: 0,
+            maxLife: 1.0,
+          });
+        }
+        const count = isChain ? 24 : 18;
+        for (let i = 0; i < count; i++) {
+          const ang = -Math.PI * 0.92 + Math.random() * Math.PI * 0.84;
+          const spd = 75 + Math.random() * (isChain ? 180 : 140);
           this.particles.push({
-            x: ev.x + (Math.random() - 0.5) * 20,
+            x: ev.x + (Math.random() - 0.5) * 24,
             y: ev.y,
             vx: Math.cos(ang) * spd,
-            vy: Math.sin(ang) * spd - 50,
-            size: 2.5 + Math.random() * 3,
+            vy: Math.sin(ang) * spd - 75,
+            size: 2.5 + Math.random() * 3.2,
             life: 0,
-            maxLife: 0.45 + Math.random() * 0.25,
+            maxLife: 0.48 + Math.random() * 0.28,
             color: i % 2 === 0 ? '#8CF2B5' : '#FFF1A8',
             glow: true,
-            gravity: 160,
+            gravity: 140,
           });
         }
         break;
@@ -4441,7 +4595,7 @@ class SoundEngine {
         this.playCrumbleTick();
         break;
       case 'spring':
-        this.playSpring();
+        this.playSpring(ev.chain || 1);
         break;
       case 'death':
         this.stopAmbient();
@@ -4536,11 +4690,16 @@ class SoundEngine {
     this._playFilteredNoise(t, 0.08, 950, 0.08, this.sfxGain);
   }
 
-  playSpring() {
+  playSpring(chain = 1) {
     const t = this.ctx.currentTime;
-    this._playTone('sine', 240, 740, t, 0.2, 0.28, this.sfxGain);
-    this._playPluck(PENTATONIC[5], t + 0.02, 0.32, 0.22, this.sfxGain);
-    this._playPluck(PENTATONIC[8], t + 0.065, 0.36, 0.18, this.sfxGain);
+    const boost = chain >= 2 ? 1.24 : 1.0;
+    // Elastic sky-launch upward glissando + airy wind gust
+    this._playTone('sine', 220 * boost, 880 * boost, t, 0.26, 0.28, this.sfxGain);
+    this._playFilteredNoise(t, 0.16, 2200 * boost, 0.12, this.sfxGain);
+    const baseIdx = chain >= 2 ? 7 : 5;
+    this._playPluck(PENTATONIC[baseIdx], t + 0.02, 0.38, 0.24, this.sfxGain);
+    this._playPluck(PENTATONIC[Math.min(PENTATONIC.length - 1, baseIdx + 2)], t + 0.065, 0.42, 0.2, this.sfxGain);
+    this._playPluck(PENTATONIC[Math.min(PENTATONIC.length - 1, baseIdx + 4)], t + 0.11, 0.48, 0.16, this.sfxGain);
   }
 
   playDeath() {
@@ -4732,9 +4891,9 @@ class GameRenderer {
     const shakeX = cam.shake > 0 ? (Math.random() - 0.5) * cam.shake * 1.4 : 0;
     const shakeY = cam.shake > 0 ? (Math.random() - 0.5) * cam.shake * 1.2 : 0;
 
-    // Anchor GROUND_Y comfortably near lower 76% of screen on any aspect ratio
+    // Anchor GROUND_Y comfortably near lower 76% of screen, gently panning skyward on high spring launches
     const groundScreenY = this.viewH * 0.77;
-    const originY = groundScreenY - GROUND_Y * this.worldScale;
+    const originY = groundScreenY - (GROUND_Y - (cam.y || 0)) * this.worldScale;
     const playerScreenX = this.viewW * this.playerScreenFrac;
 
     ctx.save();
@@ -5168,24 +5327,25 @@ class GameRenderer {
 
     ctx.save();
 
-    // Springy luminous forest moss pad (跳ね苔・バウンスきのこ)
+    // Springy luminous forest moss pad (跳ね苔・高空バウンスきのこ) — works on both ground and elevated stone platforms!
     if (pl.kind === 'spring') {
       const cx = x + pl.width * 0.5;
+      const baseY = y + pl.height;
       const anim = pl.bounceAnim || 0;
-      const stretchY = 1 + Math.sin(anim * Math.PI) * 0.55;
-      const stretchX = 1 - Math.sin(anim * Math.PI) * 0.22;
-      const pulse = 0.72 + 0.28 * Math.sin(t * 5.2 + x * 0.03);
+      const stretchY = 1 + Math.sin(anim * Math.PI) * 0.65;
+      const stretchX = 1 - Math.sin(anim * Math.PI) * 0.24;
+      const pulse = 0.72 + 0.28 * Math.sin(t * 5.6 + x * 0.03);
 
-      // Soft emerald upward glow inviting the player to step on it!
-      const glow = ctx.createRadialGradient(cx, y + 4, 4, cx, y + 2, pl.width * 0.85);
-      glow.addColorStop(0, `rgba(124, 232, 168, ${0.42 * pulse})`);
-      glow.addColorStop(1, 'rgba(124, 232, 168, 0)');
+      // Soft emerald upward aura telegraphing high vertical lift!
+      const glow = ctx.createRadialGradient(cx, y + 2, 4, cx, y - 4, pl.width * 0.95);
+      glow.addColorStop(0, `rgba(124, 240, 174, ${0.48 * pulse})`);
+      glow.addColorStop(1, 'rgba(124, 240, 174, 0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.ellipse(cx, y + 6, pl.width * 0.78, 18, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, y + 2, pl.width * 0.85, 22, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.translate(cx, GROUND_Y);
+      ctx.translate(cx, baseY);
       ctx.scale(stretchX, stretchY);
 
       // Stem cushion
@@ -5194,38 +5354,41 @@ class GameRenderer {
       ctx.fill();
 
       // Plump emerald moss-cap dome
-      ctx.fillStyle = '#3EA874';
+      ctx.fillStyle = '#33A871';
       ctx.beginPath();
-      ctx.ellipse(0, -10, pl.width * 0.5, 8.5, 0, Math.PI, Math.PI * 2);
+      ctx.ellipse(0, -10, pl.width * 0.5, 9, 0, Math.PI, Math.PI * 2);
       ctx.lineTo(pl.width * 0.5, -6);
-      ctx.quadraticCurveTo(0, -3, -pl.width * 0.5, -6);
+      ctx.quadraticCurveTo(0, -2.5, -pl.width * 0.5, -6);
       ctx.closePath();
       ctx.fill();
 
-      // Sunlit jade rim & glowing cream dots + upward chevron cue!
-      ctx.fillStyle = '#8CF2B5';
+      // Sunlit jade rim & glowing cream dots
+      ctx.fillStyle = '#92F7BC';
       ctx.beginPath();
-      ctx.ellipse(0, -12.5, pl.width * 0.36, 3.5, 0, Math.PI, Math.PI * 2);
+      ctx.ellipse(0, -13, pl.width * 0.37, 3.8, 0, Math.PI, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = '#FFF7D4';
       ctx.beginPath();
       ctx.arc(-10, -11, 2.2, 0, Math.PI * 2);
-      ctx.arc(0, -14, 2.5, 0, Math.PI * 2);
+      ctx.arc(0, -14.5, 2.6, 0, Math.PI * 2);
       ctx.arc(10, -11, 2.2, 0, Math.PI * 2);
       ctx.fill();
 
-      // Subtle animated upward arrow shimmer above cap
-      const arrowY = -22 - ((t * 16) % 10);
-      const arrowA = Math.sin(((t * 16) % 10) / 10 * Math.PI) * 0.65;
-      ctx.strokeStyle = `rgba(164, 250, 198, ${arrowA})`;
-      ctx.lineWidth = 1.8;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(-5, arrowY + 4);
-      ctx.lineTo(0, arrowY);
-      ctx.lineTo(5, arrowY + 4);
-      ctx.stroke();
+      // Double animated upward chevron jet signaling super-high sky launch!
+      for (let ci = 0; ci < 2; ci++) {
+        const phase = ((t * 1.9 + ci * 0.5) % 1);
+        const arrowY = -20 - phase * 24;
+        const arrowA = Math.sin(phase * Math.PI) * 0.78;
+        ctx.strokeStyle = ci === 0 ? `rgba(176, 255, 208, ${arrowA})` : `rgba(255, 240, 168, ${arrowA * 0.85})`;
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-6, arrowY + 4.5);
+        ctx.lineTo(0, arrowY);
+        ctx.lineTo(6, arrowY + 4.5);
+        ctx.stroke();
+      }
 
       ctx.restore();
       return;
@@ -5802,6 +5965,18 @@ class GameRenderer {
         ctx.stroke();
       }
       ctx.restore();
+    }
+
+    // 2.5 Luminous emerald-gold updraft aura during super-high spring flight!
+    if (p.springFlight && !isDead) {
+      const auraR = p.springChain >= 2 ? 32 : 25;
+      const ag = ctx.createRadialGradient(p.x, p.y - 14, 4, p.x, p.y - 14, auraR);
+      ag.addColorStop(0, p.springChain >= 2 ? 'rgba(255, 232, 130, 0.44)' : 'rgba(130, 245, 180, 0.36)');
+      ag.addColorStop(1, 'rgba(130, 245, 180, 0)');
+      ctx.fillStyle = ag;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - 14, auraR, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     // 3. Flow-state golden aura when holding x3+ close-call combo!

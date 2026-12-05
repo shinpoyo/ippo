@@ -85,9 +85,9 @@ export class GameRenderer {
     const shakeX = cam.shake > 0 ? (Math.random() - 0.5) * cam.shake * 1.4 : 0;
     const shakeY = cam.shake > 0 ? (Math.random() - 0.5) * cam.shake * 1.2 : 0;
 
-    // Anchor GROUND_Y comfortably near lower 76% of screen on any aspect ratio
+    // Anchor GROUND_Y comfortably near lower 76% of screen, gently panning skyward on high spring launches
     const groundScreenY = this.viewH * 0.77;
-    const originY = groundScreenY - GROUND_Y * this.worldScale;
+    const originY = groundScreenY - (GROUND_Y - (cam.y || 0)) * this.worldScale;
     const playerScreenX = this.viewW * this.playerScreenFrac;
 
     ctx.save();
@@ -521,24 +521,25 @@ export class GameRenderer {
 
     ctx.save();
 
-    // Springy luminous forest moss pad (跳ね苔・バウンスきのこ)
+    // Springy luminous forest moss pad (跳ね苔・高空バウンスきのこ) — works on both ground and elevated stone platforms!
     if (pl.kind === 'spring') {
       const cx = x + pl.width * 0.5;
+      const baseY = y + pl.height;
       const anim = pl.bounceAnim || 0;
-      const stretchY = 1 + Math.sin(anim * Math.PI) * 0.55;
-      const stretchX = 1 - Math.sin(anim * Math.PI) * 0.22;
-      const pulse = 0.72 + 0.28 * Math.sin(t * 5.2 + x * 0.03);
+      const stretchY = 1 + Math.sin(anim * Math.PI) * 0.65;
+      const stretchX = 1 - Math.sin(anim * Math.PI) * 0.24;
+      const pulse = 0.72 + 0.28 * Math.sin(t * 5.6 + x * 0.03);
 
-      // Soft emerald upward glow inviting the player to step on it!
-      const glow = ctx.createRadialGradient(cx, y + 4, 4, cx, y + 2, pl.width * 0.85);
-      glow.addColorStop(0, `rgba(124, 232, 168, ${0.42 * pulse})`);
-      glow.addColorStop(1, 'rgba(124, 232, 168, 0)');
+      // Soft emerald upward aura telegraphing high vertical lift!
+      const glow = ctx.createRadialGradient(cx, y + 2, 4, cx, y - 4, pl.width * 0.95);
+      glow.addColorStop(0, `rgba(124, 240, 174, ${0.48 * pulse})`);
+      glow.addColorStop(1, 'rgba(124, 240, 174, 0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.ellipse(cx, y + 6, pl.width * 0.78, 18, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, y + 2, pl.width * 0.85, 22, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.translate(cx, GROUND_Y);
+      ctx.translate(cx, baseY);
       ctx.scale(stretchX, stretchY);
 
       // Stem cushion
@@ -547,38 +548,41 @@ export class GameRenderer {
       ctx.fill();
 
       // Plump emerald moss-cap dome
-      ctx.fillStyle = '#3EA874';
+      ctx.fillStyle = '#33A871';
       ctx.beginPath();
-      ctx.ellipse(0, -10, pl.width * 0.5, 8.5, 0, Math.PI, Math.PI * 2);
+      ctx.ellipse(0, -10, pl.width * 0.5, 9, 0, Math.PI, Math.PI * 2);
       ctx.lineTo(pl.width * 0.5, -6);
-      ctx.quadraticCurveTo(0, -3, -pl.width * 0.5, -6);
+      ctx.quadraticCurveTo(0, -2.5, -pl.width * 0.5, -6);
       ctx.closePath();
       ctx.fill();
 
-      // Sunlit jade rim & glowing cream dots + upward chevron cue!
-      ctx.fillStyle = '#8CF2B5';
+      // Sunlit jade rim & glowing cream dots
+      ctx.fillStyle = '#92F7BC';
       ctx.beginPath();
-      ctx.ellipse(0, -12.5, pl.width * 0.36, 3.5, 0, Math.PI, Math.PI * 2);
+      ctx.ellipse(0, -13, pl.width * 0.37, 3.8, 0, Math.PI, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = '#FFF7D4';
       ctx.beginPath();
       ctx.arc(-10, -11, 2.2, 0, Math.PI * 2);
-      ctx.arc(0, -14, 2.5, 0, Math.PI * 2);
+      ctx.arc(0, -14.5, 2.6, 0, Math.PI * 2);
       ctx.arc(10, -11, 2.2, 0, Math.PI * 2);
       ctx.fill();
 
-      // Subtle animated upward arrow shimmer above cap
-      const arrowY = -22 - ((t * 16) % 10);
-      const arrowA = Math.sin(((t * 16) % 10) / 10 * Math.PI) * 0.65;
-      ctx.strokeStyle = `rgba(164, 250, 198, ${arrowA})`;
-      ctx.lineWidth = 1.8;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(-5, arrowY + 4);
-      ctx.lineTo(0, arrowY);
-      ctx.lineTo(5, arrowY + 4);
-      ctx.stroke();
+      // Double animated upward chevron jet signaling super-high sky launch!
+      for (let ci = 0; ci < 2; ci++) {
+        const phase = ((t * 1.9 + ci * 0.5) % 1);
+        const arrowY = -20 - phase * 24;
+        const arrowA = Math.sin(phase * Math.PI) * 0.78;
+        ctx.strokeStyle = ci === 0 ? `rgba(176, 255, 208, ${arrowA})` : `rgba(255, 240, 168, ${arrowA * 0.85})`;
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-6, arrowY + 4.5);
+        ctx.lineTo(0, arrowY);
+        ctx.lineTo(6, arrowY + 4.5);
+        ctx.stroke();
+      }
 
       ctx.restore();
       return;
@@ -1155,6 +1159,18 @@ export class GameRenderer {
         ctx.stroke();
       }
       ctx.restore();
+    }
+
+    // 2.5 Luminous emerald-gold updraft aura during super-high spring flight!
+    if (p.springFlight && !isDead) {
+      const auraR = p.springChain >= 2 ? 32 : 25;
+      const ag = ctx.createRadialGradient(p.x, p.y - 14, 4, p.x, p.y - 14, auraR);
+      ag.addColorStop(0, p.springChain >= 2 ? 'rgba(255, 232, 130, 0.44)' : 'rgba(130, 245, 180, 0.36)');
+      ag.addColorStop(1, 'rgba(130, 245, 180, 0)');
+      ctx.fillStyle = ag;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - 14, auraR, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     // 3. Flow-state golden aura when holding x3+ close-call combo!

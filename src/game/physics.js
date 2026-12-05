@@ -154,6 +154,13 @@ export function diagnoseDeath(cause, player, world, hitObstacle, emptyTapRecent)
 
   if (cause === 'obstacle' && hitObstacle) {
     if (hitObstacle.kind === 'arch') {
+      if (player.springFlight) {
+        return {
+          headline: '跳ね苔で門に激突…！',
+          detail: '頭上に門がある時は、跳ね苔を飛び越えてくぐろう',
+          marginCm: null,
+        };
+      }
       const overUnits = Math.max(2, Math.round((hitObstacle.y + hitObstacle.height) - (player.y - PHYSICS.PLAYER_HEIGHT)));
       const cm = Math.max(2, Math.round(overUnits * 1.3));
       return {
@@ -178,6 +185,13 @@ export function diagnoseDeath(cause, player, world, hitObstacle, emptyTapRecent)
     }
     const shortHeight = Math.max(2, Math.round(player.y - hitObstacle.y));
     const cm = Math.max(2, Math.round(shortHeight * 1.3));
+    if (hitObstacle.kind === 'thorn' && player.springFlight) {
+      return {
+        headline: '着地点の紅棘に落下…！',
+        detail: '跳ね苔の降下中に空中ステップでトゲをかわそう',
+        marginCm: cm,
+      };
+    }
     if (shortHeight <= 24) {
       return {
         headline: `あと ${cm}cm 高ければ…！`,
@@ -316,7 +330,9 @@ export function stepPhysics(sim, dt, events) {
       player.jumpBuffer = 0;
       player.grounded = false;
       player.coyoteTimer = 0;
-      player.vy = isAirStep ? PHYSICS.AIR_JUMP_VY : PHYSICS.JUMP_VY;
+      player.vy = isAirStep
+        ? (player.vy < PHYSICS.AIR_JUMP_VY ? Math.max(-940, player.vy - 160) : PHYSICS.AIR_JUMP_VY)
+        : PHYSICS.JUMP_VY;
       player.onPlatform = null;
       if (isAirStep) player.airJumpsUsed += 1;
 
@@ -377,18 +393,27 @@ export function stepPhysics(sim, dt, events) {
       if (pl.crumbleState === 'fallen') continue;
       if (pl.kind === 'spring') {
         const withinSpringX = player.x + pHalf > pl.x - 2 && player.x - pHalf < pl.x + pl.width + 2;
-        if (withinSpringX && player.y >= pl.y - 4 && player.y <= GROUND_Y + 4) {
+        const onGroundSpring = pl.y >= GROUND_Y - 22 && player.y >= pl.y - 4 && player.y <= GROUND_Y + 4;
+        const landedOnElevatedSpring = prevY <= pl.y + 8 && player.y >= pl.y - 4 && player.y <= pl.y + pl.height + 12;
+        if (withinSpringX && (onGroundSpring || landedOnElevatedSpring)) {
           player.y = pl.y;
           player.vy = PHYSICS.SPRING_VY;
           player.grounded = false;
           player.onPlatform = null;
           player.coyoteTimer = 0;
           player.airJumpsUsed = 0;
-          player.scaleX = 0.68;
-          player.scaleY = 1.38;
+          player.springFlight = true;
+          player.springChain = (player.springChain || 0) + 1;
+          player.scaleX = 0.64;
+          player.scaleY = 1.44;
           pl.bounceAnim = 1;
           bouncedSpring = true;
-          events.push({ type: 'spring', x: pl.x + pl.width * 0.5, y: pl.y });
+          events.push({
+            type: 'spring',
+            x: pl.x + pl.width * 0.5,
+            y: pl.y,
+            chain: player.springChain,
+          });
           break;
         }
         continue;
@@ -441,6 +466,8 @@ export function stepPhysics(sim, dt, events) {
 
   player.grounded = supported;
   if (landedNow) {
+    player.springFlight = false;
+    player.springChain = 0;
     player.scaleX = 1.32;
     player.scaleY = 0.72;
     events.push({ type: 'land', x: player.x, y: player.y });
@@ -652,7 +679,7 @@ function triggerCloseCall(sim, quality, reason, fxX, fxY, events) {
     brink_perfect: '神回避!!',
     brink_close: 'ギリギリ！',
     arch_graze: '紙一重くぐり！',
-    graze: '紙一重！',
+    graze: sim.player.springFlight ? (quality === 'perfect' ? '空中神回避!!' : '空中紙一重！') : '紙一重！',
   };
 
   events.push({

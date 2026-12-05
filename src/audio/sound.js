@@ -123,7 +123,7 @@ export class SoundEngine {
         this.playCrumbleTick();
         break;
       case 'spring':
-        this.playSpring();
+        this.playSpring(ev.chain || 1);
         break;
       case 'death':
         this.stopAmbient();
@@ -218,11 +218,16 @@ export class SoundEngine {
     this._playFilteredNoise(t, 0.08, 950, 0.08, this.sfxGain);
   }
 
-  playSpring() {
+  playSpring(chain = 1) {
     const t = this.ctx.currentTime;
-    this._playTone('sine', 240, 740, t, 0.2, 0.28, this.sfxGain);
-    this._playPluck(PENTATONIC[5], t + 0.02, 0.32, 0.22, this.sfxGain);
-    this._playPluck(PENTATONIC[8], t + 0.065, 0.36, 0.18, this.sfxGain);
+    const boost = chain >= 2 ? 1.24 : 1.0;
+    // Elastic sky-launch upward glissando + airy wind gust
+    this._playTone('sine', 220 * boost, 880 * boost, t, 0.26, 0.28, this.sfxGain);
+    this._playFilteredNoise(t, 0.16, 2200 * boost, 0.12, this.sfxGain);
+    const baseIdx = chain >= 2 ? 7 : 5;
+    this._playPluck(PENTATONIC[baseIdx], t + 0.02, 0.38, 0.24, this.sfxGain);
+    this._playPluck(PENTATONIC[Math.min(PENTATONIC.length - 1, baseIdx + 2)], t + 0.065, 0.42, 0.2, this.sfxGain);
+    this._playPluck(PENTATONIC[Math.min(PENTATONIC.length - 1, baseIdx + 4)], t + 0.11, 0.48, 0.16, this.sfxGain);
   }
 
   playDeath() {
