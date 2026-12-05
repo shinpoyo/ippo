@@ -291,6 +291,10 @@ export class GameEngine {
     }
   }
 
+  canRetry() {
+    return this.sim.phase === 'gameover' && this.sim.deathTimer >= PHYSICS.RETRY_LOCK_SECONDS;
+  }
+
   /**
    * Single-button primary action: Tap / Click / Space / Up.
    */
@@ -300,7 +304,7 @@ export class GameEngine {
       this.sim.player.emptyTapNotified = false;
       return true;
     }
-    if (this.sim.phase === 'gameover' && this.sim.deathTimer >= 0.28) {
+    if (this.canRetry()) {
       this.startRun();
       return true;
     }

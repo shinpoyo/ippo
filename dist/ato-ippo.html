@@ -413,8 +413,15 @@ body {
   box-shadow: 0 14px 32px rgba(196, 62, 41, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
-.btn-primary:active {
+.btn-primary:active:not(:disabled) {
   transform: translateY(1px) scale(0.98);
+}
+
+.btn-primary:disabled {
+  opacity: 0.48;
+  cursor: default;
+  transform: none;
+  box-shadow: none;
 }
 
 .btn-subkey {
@@ -1263,7 +1270,7 @@ body {
         <div class="go-actions">
           <button id="btn-retry" class="btn-primary retry-primary" type="button">
             <span>もう一度</span>
-            <span class="btn-subkey">TAP / SPACE</span>
+            <span class="btn-subkey">SPACE</span>
           </button>
           <div class="go-secondary-row">
             <button id="btn-go-skins" class="btn-text" type="button">すがた</button>
@@ -1400,6 +1407,8 @@ const PHYSICS = {
   CLOSE_LAND_MARGIN: 13,    // Land within 13u of a pit's far edge -> ギリギリ着地!
 
   COMBO_WINDOW: 6.8,        // Seconds to maintain close-call combo (counts indefinitely!)
+  GAMEOVER_CARD_DELAY: 0.24,// Brief impact beat before Game Over card fades in
+  RETRY_LOCK_SECONDS: 0.85, // Guard window so late jump taps never skip Game Over results
 };
 
 /**
@@ -3353,6 +3362,10 @@ class GameEngine {
     }
   }
 
+  canRetry() {
+    return this.sim.phase === 'gameover' && this.sim.deathTimer >= PHYSICS.RETRY_LOCK_SECONDS;
+  }
+
   /**
    * Single-button primary action: Tap / Click / Space / Up.
    */
@@ -3362,7 +3375,7 @@ class GameEngine {
       this.sim.player.emptyTapNotified = false;
       return true;
     }
-    if (this.sim.phase === 'gameover' && this.sim.deathTimer >= 0.28) {
+    if (this.canRetry()) {
       this.startRun();
       return true;
     }
@@ -5654,6 +5667,7 @@ class HudController {
       goUnlockBanner: document.getElementById('go-unlock-banner'),
       goUnlockName: document.getElementById('go-unlock-name'),
       btnEquipUnlock: document.getElementById('btn-equip-unlock'),
+      btnRetry: document.getElementById('btn-retry'),
 
       modalSkins: document.getElementById('modal-skins'),
       skinsGrid: document.getElementById('skins-grid'),
@@ -5674,6 +5688,7 @@ class HudController {
     this._lastCombo = -1;
     this._pipNodes = [];
     this._pendingUnlockSkinId = null;
+    this._gameoverShown = false;
 
     this._bindEvents();
     this.syncStaticUI();
@@ -5687,7 +5702,10 @@ class HudController {
     };
 
     document.getElementById('btn-start').addEventListener('click', startAction);
-    document.getElementById('btn-retry').addEventListener('click', startAction);
+    this.el.btnRetry.addEventListener('click', () => {
+      if (!this.engine.canRetry()) return;
+      startAction();
+    });
     document.getElementById('btn-pause-retry').addEventListener('click', startAction);
     document.getElementById('btn-resume').addEventListener('click', () => {
       this.sound.unlock();
@@ -5734,14 +5752,6 @@ class HudController {
       modal.addEventListener('click', (e) => {
         if (e.target === modal) this.closeAllModals();
       });
-    });
-
-    // Tapping empty space around Game Over card also instant-retries after 280ms!
-    this.el.screenGameover.addEventListener('pointerdown', (e) => {
-      if (e.target === this.el.screenGameover && this.engine.sim.deathTimer >= 0.28) {
-        this.sound.unlock();
-        this.engine.startRun();
-      }
     });
 
     // Quick-equip newly unlocked skin right from Game Over
@@ -5843,7 +5853,11 @@ class HudController {
       this.el.screenTitle.classList.toggle('hidden', phase !== 'title');
       this.el.hud.classList.toggle('hidden', phase === 'title');
       this.el.screenPause.classList.toggle('hidden', phase !== 'paused');
-      this.el.screenGameover.classList.toggle('hidden', phase !== 'gameover');
+
+      if (phase !== 'gameover') {
+        this._gameoverShown = false;
+        this.el.screenGameover.classList.add('hidden');
+      }
 
       if (phase === 'title') {
         this.syncStaticUI();
@@ -5854,8 +5868,22 @@ class HudController {
         this.el.modeTag.textContent = sim.mode.shortName;
         this.el.bestBadge.textContent = `BEST ${sim.bestDistanceAtStart}m`;
       } else if (phase === 'gameover') {
+        this._gameoverShown = false;
+        this.el.btnRetry.disabled = true;
         this._populateGameOver();
       }
+    }
+
+    if (phase === 'gameover') {
+      if (!this._gameoverShown && sim.deathTimer >= PHYSICS.GAMEOVER_CARD_DELAY) {
+        this._gameoverShown = true;
+        this.el.screenGameover.classList.remove('hidden');
+      }
+      const ready = this.engine.canRetry();
+      if (this.el.btnRetry.disabled === ready) {
+        this.el.btnRetry.disabled = !ready;
+      }
+      return;
     }
 
     if (phase !== 'playing') return;
@@ -6075,8 +6103,6 @@ function boot() {
 
     if (engine.sim.phase === 'playing') {
       e.preventDefault();
-      engine.triggerTap();
-    } else if (engine.sim.phase === 'gameover') {
       engine.triggerTap();
     }
   });

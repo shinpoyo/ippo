@@ -59,8 +59,6 @@ function boot() {
     if (engine.sim.phase === 'playing') {
       e.preventDefault();
       engine.triggerTap();
-    } else if (engine.sim.phase === 'gameover') {
-      engine.triggerTap();
     }
   });
 

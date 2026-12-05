@@ -401,8 +401,15 @@ body {
   box-shadow: 0 14px 32px rgba(196, 62, 41, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
-.btn-primary:active {
+.btn-primary:active:not(:disabled) {
   transform: translateY(1px) scale(0.98);
+}
+
+.btn-primary:disabled {
+  opacity: 0.48;
+  cursor: default;
+  transform: none;
+  box-shadow: none;
 }
 
 .btn-subkey {

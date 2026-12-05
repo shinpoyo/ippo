@@ -45,6 +45,8 @@ export const PHYSICS = {
   CLOSE_LAND_MARGIN: 13,    // Land within 13u of a pit's far edge -> ギリギリ着地!
 
   COMBO_WINDOW: 6.8,        // Seconds to maintain close-call combo (counts indefinitely!)
+  GAMEOVER_CARD_DELAY: 0.24,// Brief impact beat before Game Over card fades in
+  RETRY_LOCK_SECONDS: 0.85, // Guard window so late jump taps never skip Game Over results
 };
 
 /**

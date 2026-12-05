@@ -266,6 +266,20 @@ describe('Close-Call ("あと一歩") & Empathetic Death Diagnosis', () => {
 
     assert.equal(engine.sim.phase, 'gameover');
     assert.ok(engine.sim.deathDiagnosis.headline.includes('歩数'), 'Should diagnose 0-pip shortage');
+
+    // Verify reflexive taps immediately after death never dismiss Game Over results!
+    assert.equal(engine.canRetry(), false);
+    assert.equal(engine.triggerTap(), false, 'Immediate tap on death must NOT skip results');
+    advanceSim(engine, 0.5);
+    assert.equal(engine.canRetry(), false, 'Tap at 0.5s after death must still be guarded');
+    assert.equal(engine.triggerTap(), false);
+    assert.equal(engine.sim.phase, 'gameover');
+
+    // Once 0.85s guard window elapses, retry works cleanly!
+    advanceSim(engine, 0.4);
+    assert.equal(engine.canRetry(), true, 'Retry should unlock after 0.85s');
+    assert.equal(engine.triggerTap(), true);
+    assert.equal(engine.sim.phase, 'playing');
   });
 });
 
