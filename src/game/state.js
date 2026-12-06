@@ -12,6 +12,7 @@ import {
   PIXELS_PER_METER,
   RESOURCE_MODES,
   SKINS,
+  getDailyCourseInfo,
   getRankForScore,
   getSpeedAtDistance,
 } from './constants.js';
@@ -23,6 +24,7 @@ const STORAGE_KEY = 'ato_ippo_save_v1';
 export function createDefaultSave() {
   return {
     selectedModeId: DEFAULT_MODE_ID,
+    selectedCourse: 'endless', // 'endless' | 'daily'
     selectedSkinId: 'kokemaru',
     muted: false,
     bgmEnabled: true,
@@ -33,6 +35,7 @@ export function createDefaultSave() {
       timer: { bestDistance: 0, bestScore: 0, bestGhost: [] },
       zone: { bestDistance: 0, bestScore: 0, bestGhost: [] },
     },
+    daily: {},
     stats: {
       runs: 0,
       bestDistance: 0,
@@ -53,10 +56,13 @@ export function loadSave(storage = typeof localStorage !== 'undefined' ? localSt
     const raw = storage.getItem(STORAGE_KEY);
     if (!raw) return base;
     const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return base;
     return {
       ...base,
       ...parsed,
+      selectedCourse: parsed.selectedCourse === 'daily' ? 'daily' : 'endless',
       modes: { ...base.modes, ...(parsed.modes || {}) },
+      daily: parsed.daily && typeof parsed.daily === 'object' ? parsed.daily : {},
       stats: { ...base.stats, ...(parsed.stats || {}) },
       unlockedSkins: Array.isArray(parsed.unlockedSkins) ? parsed.unlockedSkins : base.unlockedSkins,
     };
@@ -114,6 +120,14 @@ export class GameEngine {
     return RESOURCE_MODES[this.save.selectedModeId] || RESOURCE_MODES[DEFAULT_MODE_ID];
   }
 
+  get course() {
+    return this.save.selectedCourse === 'daily' ? 'daily' : 'endless';
+  }
+
+  get dailyInfo() {
+    return getDailyCourseInfo();
+  }
+
   get skin() {
     return SKINS.find((s) => s.id === this.save.selectedSkinId) || SKINS[0];
   }
@@ -124,6 +138,29 @@ export class GameEngine {
       this.save.modes[id] = { bestDistance: 0, bestScore: 0, bestGhost: [] };
     }
     return this.save.modes[id];
+  }
+
+  get dailyRecord() {
+    const key = `${this.dailyInfo.key}:${this.mode.id}`;
+    if (!this.save.daily) this.save.daily = {};
+    if (!this.save.daily[key]) {
+      this.save.daily[key] = { bestDistance: 0, bestScore: 0, bestGhost: [] };
+    }
+    return this.save.daily[key];
+  }
+
+  get activeRecord() {
+    return this.course === 'daily' ? this.dailyRecord : this.modeRecord;
+  }
+
+  setCourse(course) {
+    const next = course === 'daily' ? 'daily' : 'endless';
+    if (this.save.selectedCourse === next) return;
+    this.save.selectedCourse = next;
+    persistSave(this.save, this.storage);
+    if (this.sim && this.sim.phase === 'title') {
+      this.onEvent({ type: 'course_changed', course: next });
+    }
   }
 
   setMode(modeId) {
@@ -162,9 +199,11 @@ export class GameEngine {
   _initSimulation(phase = 'playing', seed = Date.now()) {
     resetEntityIds();
     const mode = this.mode;
+    const course = this.course;
+    const daily = this.dailyInfo;
     const startX = 120;
     const rng = createRng(seed);
-    const showHints = this.save.stats.runs < 3;
+    const showHints = this.save.stats.runs < 3 && course !== 'daily';
 
     this.director = new PatternDirector({
       rng,
@@ -172,11 +211,15 @@ export class GameEngine {
       showHints,
     });
 
-    const record = this.modeRecord;
+    const record = this.activeRecord;
 
     this.sim = {
       phase, // 'title' | 'playing' | 'paused' | 'gameover'
       mode,
+      course,
+      dailyKey: daily.key,
+      dailyLabel: daily.label,
+      seed,
       startX,
       elapsed: 0,
       distanceMeters: 0,
@@ -272,11 +315,16 @@ export class GameEngine {
     this.accumulator = 0;
   }
 
-  startRun(seed = Date.now()) {
+  startRun(seed) {
     this.newlyUnlockedSkins = [];
     this.lastRunSummary = null;
-    this._initSimulation('playing', seed);
-    this.onEvent({ type: 'run_start', mode: this.mode });
+    const effectiveSeed = seed !== undefined
+      ? seed
+      : this.course === 'daily'
+        ? this.dailyInfo.seed
+        : Date.now();
+    this._initSimulation('playing', effectiveSeed);
+    this.onEvent({ type: 'run_start', mode: this.mode, course: this.course });
   }
 
   returnToTitle() {
@@ -783,7 +831,7 @@ export class GameEngine {
   _finalizeRun() {
     const dist = Math.floor(this.sim.distanceMeters);
     const score = this.sim.score;
-    const record = this.modeRecord;
+    const record = this.activeRecord;
 
     const isNewBestDistance = dist > record.bestDistance;
     const isNewBestScore = score > record.bestScore;
@@ -795,6 +843,15 @@ export class GameEngine {
     }
     if (isNewBestScore) {
       record.bestScore = score;
+    }
+
+    // Keep stored daily records compact (latest 16 daily+mode entries)
+    if (this.save.daily) {
+      const dailyKeys = Object.keys(this.save.daily).sort();
+      while (dailyKeys.length > 16) {
+        const oldest = dailyKeys.shift();
+        delete this.save.daily[oldest];
+      }
     }
 
     const s = this.save.stats;
@@ -832,6 +889,8 @@ export class GameEngine {
       diagnosis: this.sim.deathDiagnosis,
       rank: getRankForScore(score),
       modeName: this.mode.name,
+      course: this.sim.course,
+      dailyLabel: this.sim.dailyLabel,
       newlyUnlockedSkins: this.newlyUnlockedSkins,
     };
   }
@@ -950,25 +1009,33 @@ export class GameEngine {
 
   /**
    * Samples Best-Run Ghost world position at current player's X progress.
+   * - On same-seed Daily Course: replays exact best-run Y trajectory (isExact: true)!
+   * - On random Endless runs: glides as a smooth PACE spirit so it never jumps through mismatched terrain!
    */
   getGhostPosition() {
     if (!this.save.ghostEnabled || this.sim.phase !== 'playing') return null;
     const ghost = this.sim.bestGhost;
     if (!ghost || ghost.length < 2) return null;
     const relX = this.sim.player.x - this.sim.startX;
-    // Slight lead or exact X comparison: show ghost slightly ahead by elapsed-equivalent X?
-    // Even clearer: sample ghost Y at exact same distance X, OR draw ghost at same elapsed time!
-    // Wait: drawing ghost at exact same ELAPSED index (roughly `index = Math.floor(relX / 16)`) shows
-    // how high your best self jumped at THIS exact spot! Even cooler, add a slight +12px ghost echo offset.
     const idx = Math.floor(relX / 16);
     if (idx < 0 || idx >= ghost.length - 1) return null;
-    const [x0, y0] = ghost[idx];
-    const [x1, y1] = ghost[idx + 1];
-    const span = Math.max(1, x1 - x0);
-    const t = Math.max(0, Math.min(1, (relX - x0) / span));
+
+    if (this.sim.course === 'daily') {
+      const [x0, y0] = ghost[idx];
+      const [x1, y1] = ghost[idx + 1];
+      const span = Math.max(1, x1 - x0);
+      const t = Math.max(0, Math.min(1, (relX - x0) / span));
+      return {
+        x: this.sim.startX + relX + 18,
+        y: y0 + (y1 - y0) * t,
+        isExact: true,
+      };
+    }
+
     return {
       x: this.sim.startX + relX + 26,
-      y: y0 + (y1 - y0) * t,
+      y: GROUND_Y - 26 + Math.sin(this.idleTime * 3.2) * 5,
+      isExact: false,
     };
   }
 }

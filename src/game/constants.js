@@ -42,8 +42,10 @@ export const PHYSICS = {
   PERFECT_BRINK_DIST: 15,   // Jump within 15u (~58ms) before an obstacle -> 神回避!!
   CLOSE_PIT_EDGE_DIST: 22,  // Jump within 22u (~85ms) of pit edge -> ギリギリ!
   PERFECT_PIT_EDGE_DIST: 9, // Jump within 9u or during coyote time -> 崖っぷち神回避!!
-  CLOSE_GRAZE_MARGIN: 12,   // Airborne vertical skim within 12u of obstacle/archway -> 紙一重!
-  CLOSE_LAND_MARGIN: 13,    // Land within 13u of a pit's far edge -> ギリギリ着地!
+  CLOSE_GRAZE_MARGIN: 12,        // Airborne vertical skim within 12u of obstacle -> 紙一重!
+  CLOSE_ARCH_GRAZE_MARGIN: 20,   // Clean 1-hop duck under overhead archway (head ~16-18u below beam) -> 紙一重くぐり!
+  PERFECT_ARCH_GRAZE_MARGIN: 10, // Razor-thin skim under moving archway -> 完璧くぐり!
+  CLOSE_LAND_MARGIN: 13,         // Land within 13u of a pit's far edge -> ギリギリ着地!
 
   COMBO_WINDOW: 6.8,        // Seconds to maintain close-call combo (counts indefinitely!)
   GAMEOVER_CARD_DELAY: 0.24,// Brief impact beat before Game Over card fades in
@@ -64,7 +66,7 @@ export const RESOURCE_MODES = {
     shortName: '標準',
     badge: '推奨',
     maxPips: 3,
-    rechargeSeconds: 2.85,
+    rechargeSeconds: 3.35,
     rechargeInAir: false,
     safeZoneRefill: true,
     closeCallRefund: true,
@@ -212,4 +214,26 @@ export function getRankForScore(score) {
     if (score >= r.minScore) rank = r;
   }
   return rank;
+}
+
+/**
+ * Deterministic daily course key, display label (M/D), and 32-bit FNV-1a seed
+ * so everyone playing on the same date runs the exact same course & ghost!
+ */
+export function getDailyCourseInfo(date = new Date()) {
+  const y = date.getFullYear();
+  const m = date.getMonth() + 1;
+  const d = date.getDate();
+  const key = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  let h = 2166136261;
+  const salt = `ato-ippo-daily-${key}`;
+  for (let i = 0; i < salt.length; i++) {
+    h ^= salt.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return {
+    key,
+    label: `${m}/${d}`,
+    seed: (h >>> 0) || 1,
+  };
 }

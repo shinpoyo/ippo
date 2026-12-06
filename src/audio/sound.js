@@ -86,12 +86,56 @@ export class SoundEngine {
 
   stopAmbient() {
     this.isPlayingRun = false;
+    if (this.bgmTimer) {
+      clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+    }
+  }
+
+  pauseAmbient() {
+    this.isPlayingRun = false;
+    if (this.bgmTimer) {
+      clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+    }
+    if (this.ctx && this.ctx.state === 'running') {
+      this.ctx.suspend().catch(() => {});
+    }
+  }
+
+  resumeAmbient() {
+    this.startAmbient();
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+  }
+
+  setVisibilityPaused(hidden) {
+    if (!this.ctx) return;
+    if (hidden) {
+      if (this.ctx.state === 'running') {
+        this.ctx.suspend().catch(() => {});
+      }
+    } else if (this.isPlayingRun && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
   }
 
   handleEvent(ev) {
+    if (!ev) return;
+    if (ev.type === 'pause') {
+      if (ev.paused) this.pauseAmbient();
+      else this.resumeAmbient();
+      return;
+    }
+    if (ev.type === 'return_title') {
+      this.stopAmbient();
+      return;
+    }
     if (!this.ctx || !this.unlocked || this.muted) return;
     switch (ev.type) {
       case 'run_start':
+        this.resumeAmbient();
         this.startAmbient();
         this.playStartChime();
         break;

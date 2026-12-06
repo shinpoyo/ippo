@@ -9,6 +9,13 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <title>あと一歩 — ギリギリ回避ワンボタンアクション</title>
   <meta name="description" content="操作はタップひとつ。限られた歩数とギリギリの判断で古代の苔路を駆け抜ける、ワンボタン・ギリギリ回避アクションゲーム『あと一歩』。" />
+  <link rel="canonical" href="https://shinpoyo.com/ippo/" />
+  <meta property="og:title" content="あと一歩 — ギリギリ回避ワンボタンアクション" />
+  <meta property="og:description" content="操作はタップひとつ。限られた歩数とギリギリの判断で古代の苔路を駆け抜ける、ワンボタン・ギリギリ回避アクションゲーム『あと一歩』。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://shinpoyo.com/ippo/" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23141c1f'/%3E%3Cellipse cx='32' cy='40' rx='18' ry='15' fill='%23faf5e8' stroke='%2325322c' stroke-width='2.5'/%3E%3Cpath d='M32 25 C31 15 24 12 22 17 C27 18 30 22 32 25 Z' fill='%2356a36a'/%3E%3Cpath d='M32 25 C34 15 41 13 43 18 C38 19 34 22 32 25 Z' fill='%237bc47f'/%3E%3Ccircle cx='27' cy='38' r='2.4' fill='%231e2823'/%3E%3Ccircle cx='39' cy='38' r='2.4' fill='%231e2823'/%3E%3Cpath d='M20 45 Q32 51 44 45' stroke='%23e55b44' stroke-width='4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles/main.css" />
 </head>
 <body>
@@ -61,6 +68,14 @@
         <h1 class="title-logo">あと一歩</h1>
         <p class="title-tagline">操作はタップひとつ。一歩の判断が、景色を変える。</p>
 
+        <div class="course-switcher" role="tablist" aria-label="コース切替">
+          <button id="btn-course-endless" class="course-pill active" type="button" role="tab" aria-selected="true">旅路（ランダム）</button>
+          <button id="btn-course-daily" class="course-pill" type="button" role="tab" aria-selected="false">
+            <span>本日の修行</span>
+            <span id="title-daily-date" class="daily-date-chip">12/5</span>
+          </button>
+        </div>
+
         <div class="title-cta-group">
           <button id="btn-start" class="btn-primary" type="button">
             <span>はじめる</span>
@@ -70,7 +85,7 @@
 
         <div class="title-stats-strip">
           <div class="stat-pill">
-            <span class="stat-label">自己ベスト</span>
+            <span id="title-best-label" class="stat-label">自己ベスト</span>
             <strong id="title-best-dist" class="stat-value">0m</strong>
           </div>
           <span class="stat-divider" aria-hidden="true"></span>
@@ -120,6 +135,7 @@
     <section id="screen-gameover" class="overlay modal-backdrop hidden" aria-label="ゲームオーバー">
       <div class="panel-card gameover-card">
         <div class="gameover-diagnosis">
+          <span id="go-course-badge" class="go-course-badge hidden">本日の修行 12/5</span>
           <p id="go-headline" class="go-headline">あと 12cm 高ければ…！</p>
           <p id="go-detail" class="go-detail">紙一重！ほんの少し早く跳べば越えられた</p>
         </div>

@@ -8,11 +8,13 @@ import {
   PIXELS_PER_METER,
   RESOURCE_MODES,
   SKINS,
+  getDailyCourseInfo,
   getSpeedAtDistance,
 } from '../src/game/constants.js';
 import { PATTERNS, PatternDirector, createRng } from '../src/game/patterns.js';
 import { stepPhysics } from '../src/game/physics.js';
-import { GameEngine } from '../src/game/state.js';
+import { GameEngine, loadSave } from '../src/game/state.js';
+import { SoundEngine } from '../src/audio/sound.js';
 import { sampleBiome } from '../src/render/biomes.js';
 
 function createMemoryStorage() {
@@ -577,3 +579,169 @@ describe('Progression, Ghost Recording & Biomes', () => {
     }
   });
 });
+
+describe('Review Fixes & Daily Course Polish', () => {
+  it('awards 紙一重くぐり (arch_graze) reliably when cleanly 1-hopping under an overhead gate', () => {
+    const events = [];
+    const engine = new GameEngine({ storage: createMemoryStorage(), onEvent: (e) => events.push(e) });
+    engine.startRun(71);
+    engine.director.frontierX = 999999;
+    engine.sim.world = {
+      pits: [],
+      obstacles: [
+        {
+          id: 1,
+          kind: 'arch',
+          x: 220,
+          y: GROUND_Y - 248,
+          width: 110,
+          height: 102, // bottom at GROUND_Y - 146 -> 1-hop head peak at GROUND_Y - 130.2 (15.8u clearance <= 20u!)
+          closeEvaluated: false,
+          brinkArmed: false,
+          brinkQuality: null,
+          minClearance: Infinity,
+          passed: false,
+        },
+      ],
+      platforms: [],
+      shrines: [],
+      dews: [],
+      hints: [],
+    };
+    engine.sim.player.x = 190;
+    engine.triggerTap();
+    advanceSim(engine, 0.9);
+
+    assert.equal(engine.sim.phase, 'playing', 'Clean 1-hop must pass safely under arch');
+    const archGraze = events.find((e) => e.type === 'close_call' && e.reason === 'arch_graze');
+    assert.ok(archGraze, 'Passing under overhead arch on 1-hop must trigger arch_graze');
+    assert.equal(archGraze.label, '紙一重くぐり！');
+  });
+
+  it('pauses and resumes SoundEngine ambient state cleanly on pause events', () => {
+    const sound = new SoundEngine();
+    let suspended = false;
+    let resumed = false;
+    sound.ctx = {
+      state: 'running',
+      currentTime: 0,
+      suspend: async () => { suspended = true; sound.ctx.state = 'suspended'; },
+      resume: async () => { resumed = true; sound.ctx.state = 'running'; },
+    };
+    sound.playStartChime = () => {};
+    sound.unlocked = true;
+
+    const engine = new GameEngine({
+      storage: createMemoryStorage(),
+      onEvent: (ev) => sound.handleEvent(ev),
+    });
+    engine.startRun(12);
+    assert.equal(sound.isPlayingRun, true);
+    assert.ok(sound.bgmTimer !== null, 'Active run should arm BGM interval');
+
+    engine.togglePause();
+    assert.equal(engine.sim.phase, 'paused');
+    assert.equal(sound.isPlayingRun, false, 'Pausing must halt ambient BGM playback flag');
+    assert.equal(sound.bgmTimer, null, 'Pausing must clear BGM interval');
+    assert.equal(suspended, true, 'Pausing must suspend Web AudioContext');
+
+    engine.togglePause();
+    assert.equal(engine.sim.phase, 'playing');
+    assert.equal(sound.isPlayingRun, true, 'Resuming must re-enable ambient BGM');
+    assert.equal(resumed, true, 'Resuming must resume Web AudioContext');
+
+    sound.stopAmbient();
+    assert.equal(sound.bgmTimer, null);
+  });
+
+  it('generates identical terrain for the same Daily Course date, distinct terrain for different dates, and replays exact Daily ghost', () => {
+    const d1 = getDailyCourseInfo(new Date(2026, 11, 5));
+    const d1Again = getDailyCourseInfo(new Date(2026, 11, 5));
+    const d2 = getDailyCourseInfo(new Date(2026, 11, 6));
+    assert.equal(d1.seed, d1Again.seed, 'Same calendar day must produce identical seed');
+    assert.notEqual(d1.seed, d2.seed, 'Different calendar days must produce distinct seeds');
+    assert.equal(d1.label, '12/5');
+
+    const storage = createMemoryStorage();
+    const e1 = new GameEngine({ storage });
+    e1.setCourse('daily');
+    e1.startRun();
+
+    const e2 = new GameEngine({ storage });
+    e2.setCourse('daily');
+    e2.startRun();
+
+    // Compare generated obstacles, pits, and platforms bit-for-bit across both runs
+    assert.deepEqual(
+      e1.sim.world.obstacles.map((o) => [o.kind, o.x, o.y, o.width, o.height]),
+      e2.sim.world.obstacles.map((o) => [o.kind, o.x, o.y, o.width, o.height]),
+      'Two Daily Course runs on the same day must have identical obstacles'
+    );
+    assert.deepEqual(
+      e1.sim.world.pits.map((p) => [p.x, p.width]),
+      e2.sim.world.pits.map((p) => [p.x, p.width]),
+      'Two Daily Course runs on the same day must have identical pits'
+    );
+
+    // Record a Daily best run with a jump so ghost has airborne samples
+    e1.sim.world = {
+      pits: [],
+      obstacles: [{ id: 1, kind: 'rock', x: e1.sim.startX + 45 * PIXELS_PER_METER, y: GROUND_Y - 40, width: 34, height: 40, closeEvaluated: false, brinkArmed: false, brinkQuality: null, minClearance: Infinity, passed: false }],
+      platforms: [],
+      shrines: [],
+      dews: [],
+      hints: [],
+    };
+    e1.director.frontierX = 999999;
+    e1.triggerTap();
+    for (let i = 0; i < 800 && e1.sim.phase === 'playing'; i++) e1.update(FIXED_DT);
+    assert.equal(e1.sim.phase, 'gameover');
+    assert.equal(e1.lastRunSummary.course, 'daily');
+    assert.ok(e1.dailyRecord.bestDistance >= 40, 'Daily record should persist separately');
+
+    // Second Daily run loads exact same-seed ghost (isExact: true)
+    const e3 = new GameEngine({ storage });
+    e3.setCourse('daily');
+    e3.startRun();
+    const dailyGhost = e3.getGhostPosition();
+    assert.ok(dailyGhost && dailyGhost.isExact === true, 'Daily Course ghost must use exact Y replay');
+
+    // Endless run with saved ghost uses smooth pace ghost (isExact: false)
+    const e4 = new GameEngine({ storage });
+    e4.setCourse('endless');
+    e4.modeRecord.bestGhost = e1.dailyRecord.bestGhost;
+    e4.startRun(99);
+    const endlessGhost = e4.getGhostPosition();
+    assert.ok(endlessGhost && endlessGhost.isExact === false, 'Endless random-seed ghost must use smooth PACE glide');
+  });
+
+  it('recovers gracefully from corrupted localStorage JSON and unlocks multiple skins simultaneously', () => {
+    const brokenStorage = createMemoryStorage();
+    brokenStorage.setItem('ato_ippo_save_v1', '{broken-json!!!');
+    const recovered = loadSave(brokenStorage);
+    assert.equal(recovered.selectedModeId, 'hybrid');
+    assert.equal(recovered.selectedCourse, 'endless');
+    assert.deepEqual(recovered.unlockedSkins, ['kokemaru']);
+
+    // Simulate a 260m first run unlocking BOTH ホタルび (100m) AND ミズタマ (250m) at once!
+    const storage = createMemoryStorage();
+    const engine = new GameEngine({ storage });
+    engine.startRun(88);
+    engine.director.frontierX = 999999;
+    engine.sim.world = {
+      pits: [],
+      obstacles: [{ id: 1, kind: 'rock', x: engine.sim.startX + 260 * PIXELS_PER_METER, y: GROUND_Y - 40, width: 34, height: 40, closeEvaluated: false, brinkArmed: false, brinkQuality: null, minClearance: Infinity, passed: false }],
+      platforms: [],
+      shrines: [],
+      dews: [],
+      hints: [],
+    };
+    for (let i = 0; i < 3200 && engine.sim.phase === 'playing'; i++) engine.update(FIXED_DT);
+    assert.equal(engine.sim.phase, 'gameover');
+    assert.ok(
+      engine.lastRunSummary.newlyUnlockedSkins.length >= 2,
+      `A 260m first run should unlock >= 2 skins simultaneously (got ${engine.lastRunSummary.newlyUnlockedSkins.length})`
+    );
+  });
+});
+

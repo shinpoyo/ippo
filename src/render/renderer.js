@@ -157,10 +157,12 @@ export class GameRenderer {
     this._drawSlashEffects(ctx, engine.slashEffects);
     this._drawParticles(ctx, engine.particles);
 
-    // 14. World-Space Floating Japanese Callouts (clamped safely inside visible viewport!)
+    // 14. World-Space Floating Japanese Callouts (clamped safely inside visible viewport & below top HUD!)
     const screenLeftWorld = cam.x - this.worldViewW * this.playerScreenFrac;
     const screenRightWorld = cam.x + this.worldViewW * (1 - this.playerScreenFrac);
-    this._drawCallouts(ctx, engine.callouts, screenLeftWorld, screenRightWorld);
+    const screenTopWorld = (88 - originY) / this.worldScale;
+    const screenBottomWorld = (this.viewH - 42 - originY) / this.worldScale;
+    this._drawCallouts(ctx, engine.callouts, screenLeftWorld, screenRightWorld, screenTopWorld, screenBottomWorld);
 
     ctx.restore(); // Exit world space
 
@@ -569,12 +571,23 @@ export class GameRenderer {
       ctx.arc(10, -11, 2.2, 0, Math.PI * 2);
       ctx.fill();
 
-      // Double animated upward chevron jet signaling super-high sky launch!
+      // Double animated upward chevron jet signaling super-high sky launch (vermilion-amber warning when under a low trap gate!)
+      const isTrap = pl.trapWarning === true;
+      if (isTrap) {
+        // Subtle vertical vermilion hazard shimmer rising toward the overhead gate beam!
+        const warnGrad = ctx.createLinearGradient(0, -18, 0, -118);
+        warnGrad.addColorStop(0, `rgba(235, 96, 68, ${0.34 * pulse})`);
+        warnGrad.addColorStop(1, 'rgba(235, 96, 68, 0)');
+        ctx.fillStyle = warnGrad;
+        ctx.fillRect(-10, -118, 20, 100);
+      }
       for (let ci = 0; ci < 2; ci++) {
         const phase = ((t * 1.9 + ci * 0.5) % 1);
         const arrowY = -20 - phase * 24;
-        const arrowA = Math.sin(phase * Math.PI) * 0.78;
-        ctx.strokeStyle = ci === 0 ? `rgba(176, 255, 208, ${arrowA})` : `rgba(255, 240, 168, ${arrowA * 0.85})`;
+        const arrowA = Math.sin(phase * Math.PI) * 0.82;
+        ctx.strokeStyle = isTrap
+          ? (ci === 0 ? `rgba(246, 124, 86, ${arrowA})` : `rgba(255, 224, 138, ${arrowA * 0.9})`)
+          : (ci === 0 ? `rgba(176, 255, 208, ${arrowA})` : `rgba(255, 240, 168, ${arrowA * 0.85})`);
         ctx.lineWidth = 2;
         ctx.lineCap = 'round';
         ctx.beginPath();
@@ -1057,19 +1070,20 @@ export class GameRenderer {
   _drawGhost(ctx, pos, skin, t) {
     ctx.save();
     ctx.translate(pos.x, pos.y);
-    ctx.globalAlpha = 0.34 + 0.08 * Math.sin(t * 5);
-    ctx.fillStyle = '#E8F7F4';
+    const isExact = pos.isExact !== false;
+    ctx.globalAlpha = (isExact ? 0.38 : 0.24) + 0.08 * Math.sin(t * 5);
+    ctx.fillStyle = isExact ? '#E8F7F4' : '#FFF3D1';
     ctx.beginPath();
-    ctx.ellipse(0, -14, 14, 13, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -14, isExact ? 14 : 11, isExact ? 13 : 10, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.strokeStyle = isExact ? 'rgba(255,255,255,0.82)' : 'rgba(255,232,168,0.65)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
     ctx.font = '700 9px system-ui, sans-serif';
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillStyle = isExact ? 'rgba(255,255,255,0.9)' : 'rgba(255,236,178,0.82)';
     ctx.textAlign = 'center';
-    ctx.fillText('BEST', 0, -33);
+    ctx.fillText(isExact ? 'BEST' : 'PACE', 0, -32);
     ctx.restore();
   }
 
@@ -1407,19 +1421,22 @@ export class GameRenderer {
     }
   }
 
-  _drawCallouts(ctx, callouts, screenLeftWorld, screenRightWorld) {
+  _drawCallouts(ctx, callouts, screenLeftWorld, screenRightWorld, screenTopWorld = -Infinity, screenBottomWorld = Infinity) {
     ctx.save();
     ctx.textAlign = 'center';
     const minX = screenLeftWorld + 114;
     const maxX = Math.max(minX, screenRightWorld - 114);
+    const minY = screenTopWorld;
+    const maxY = Math.max(minY, screenBottomWorld);
     for (const c of callouts) {
       const p = c.life / c.maxLife;
       const pop = p < 0.14 ? 0.6 + (p / 0.14) * 0.52 : p < 0.25 ? 1.12 - ((p - 0.14) / 0.11) * 0.12 : 1;
       const alpha = p > 0.72 ? Math.max(0, 1 - (p - 0.72) / 0.28) : 1;
       const clampedX = Math.max(minX, Math.min(maxX, c.x));
+      const clampedY = Math.max(minY, Math.min(maxY, c.y));
 
       ctx.save();
-      ctx.translate(clampedX, c.y);
+      ctx.translate(clampedX, clampedY);
       ctx.scale(c.scale * pop, c.scale * pop);
       ctx.globalAlpha = alpha;
 

@@ -596,18 +596,23 @@ export function stepPhysics(sim, dt, events) {
             obs.y,
             events
           );
-        } else if (obs.minClearance <= PHYSICS.CLOSE_GRAZE_MARGIN) {
-          obs.closeEvaluated = true;
-          const isPerfect = obs.minClearance <= 5;
-          const isUnder = obs.kind === 'arch' || obs.grazeUnder === true;
-          triggerCloseCall(
-            sim,
-            isPerfect ? 'perfect' : 'close',
-            isUnder ? 'arch_graze' : 'graze',
-            obs.x + obs.width * 0.5,
-            isUnder ? obs.y + obs.height : obs.y,
-            events
-          );
+        } else {
+          const isArch = obs.kind === 'arch';
+          const grazeLimit = isArch ? PHYSICS.CLOSE_ARCH_GRAZE_MARGIN : PHYSICS.CLOSE_GRAZE_MARGIN;
+          const perfectLimit = isArch ? PHYSICS.PERFECT_ARCH_GRAZE_MARGIN : 5;
+          if (obs.minClearance <= grazeLimit) {
+            obs.closeEvaluated = true;
+            const isPerfect = obs.minClearance <= perfectLimit;
+            const isUnder = isArch || obs.grazeUnder === true;
+            triggerCloseCall(
+              sim,
+              isPerfect ? 'perfect' : 'close',
+              isUnder ? 'arch_graze' : 'graze',
+              obs.x + obs.width * 0.5,
+              isUnder ? obs.y + obs.height : obs.y,
+              events
+            );
+          }
         }
       }
     }

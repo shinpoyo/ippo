@@ -9,6 +9,13 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <title>あと一歩 — ギリギリ回避ワンボタンアクション</title>
   <meta name="description" content="操作はタップひとつ。限られた歩数とギリギリの判断で古代の苔路を駆け抜ける、ワンボタン・ギリギリ回避アクションゲーム『あと一歩』。" />
+  <link rel="canonical" href="https://shinpoyo.com/ippo/" />
+  <meta property="og:title" content="あと一歩 — ギリギリ回避ワンボタンアクション" />
+  <meta property="og:description" content="操作はタップひとつ。限られた歩数とギリギリの判断で古代の苔路を駆け抜ける、ワンボタン・ギリギリ回避アクションゲーム『あと一歩』。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://shinpoyo.com/ippo/" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23141c1f'/%3E%3Cellipse cx='32' cy='40' rx='18' ry='15' fill='%23faf5e8' stroke='%2325322c' stroke-width='2.5'/%3E%3Cpath d='M32 25 C31 15 24 12 22 17 C27 18 30 22 32 25 Z' fill='%2356a36a'/%3E%3Cpath d='M32 25 C34 15 41 13 43 18 C38 19 34 22 32 25 Z' fill='%237bc47f'/%3E%3Ccircle cx='27' cy='38' r='2.4' fill='%231e2823'/%3E%3Ccircle cx='39' cy='38' r='2.4' fill='%231e2823'/%3E%3Cpath d='M20 45 Q32 51 44 45' stroke='%23e55b44' stroke-width='4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
   <style>
 /* ==========================================================================
    「あと一歩」 — Japanese Modern Indie Editorial Stylesheet
@@ -373,7 +380,7 @@ body {
 }
 
 .title-tagline {
-  margin: 12px 0 26px;
+  margin: 12px 0 18px;
   font-size: clamp(13px, 2.2vw, 15px);
   font-weight: 500;
   letter-spacing: 0.06em;
@@ -381,8 +388,61 @@ body {
   text-shadow: 0 2px 12px rgba(12, 18, 20, 0.65);
 }
 
+.course-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(16, 24, 27, 0.58);
+  border: 1px solid rgba(250, 245, 232, 0.2);
+  backdrop-filter: blur(8px);
+  margin-bottom: 16px;
+}
+
+.course-pill {
+  appearance: none;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--washi-muted);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 7px 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.course-pill:hover {
+  color: var(--washi);
+}
+
+.course-pill.active {
+  background: rgba(250, 245, 232, 0.18);
+  color: var(--washi);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.daily-date-chip {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(245, 196, 81, 0.22);
+  color: var(--lantern-gold);
+}
+
+.course-pill.active .daily-date-chip {
+  background: var(--lantern-gold);
+  color: #1c1608;
+}
+
 .title-cta-group {
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 
 /* Tactile Buttons */
@@ -620,6 +680,18 @@ body {
   text-align: center;
   padding-bottom: 16px;
   border-bottom: 1px solid var(--hairline);
+}
+
+.go-course-badge {
+  display: inline-block;
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #1c1608;
+  background: var(--lantern-gold);
+  padding: 2px 10px;
+  border-radius: 999px;
 }
 
 .go-headline {
@@ -1161,6 +1233,14 @@ body {
         <h1 class="title-logo">あと一歩</h1>
         <p class="title-tagline">操作はタップひとつ。一歩の判断が、景色を変える。</p>
 
+        <div class="course-switcher" role="tablist" aria-label="コース切替">
+          <button id="btn-course-endless" class="course-pill active" type="button" role="tab" aria-selected="true">旅路（ランダム）</button>
+          <button id="btn-course-daily" class="course-pill" type="button" role="tab" aria-selected="false">
+            <span>本日の修行</span>
+            <span id="title-daily-date" class="daily-date-chip">12/5</span>
+          </button>
+        </div>
+
         <div class="title-cta-group">
           <button id="btn-start" class="btn-primary" type="button">
             <span>はじめる</span>
@@ -1170,7 +1250,7 @@ body {
 
         <div class="title-stats-strip">
           <div class="stat-pill">
-            <span class="stat-label">自己ベスト</span>
+            <span id="title-best-label" class="stat-label">自己ベスト</span>
             <strong id="title-best-dist" class="stat-value">0m</strong>
           </div>
           <span class="stat-divider" aria-hidden="true"></span>
@@ -1220,6 +1300,7 @@ body {
     <section id="screen-gameover" class="overlay modal-backdrop hidden" aria-label="ゲームオーバー">
       <div class="panel-card gameover-card">
         <div class="gameover-diagnosis">
+          <span id="go-course-badge" class="go-course-badge hidden">本日の修行 12/5</span>
           <p id="go-headline" class="go-headline">あと 12cm 高ければ…！</p>
           <p id="go-detail" class="go-detail">紙一重！ほんの少し早く跳べば越えられた</p>
         </div>
@@ -1404,8 +1485,10 @@ const PHYSICS = {
   PERFECT_BRINK_DIST: 15,   // Jump within 15u (~58ms) before an obstacle -> 神回避!!
   CLOSE_PIT_EDGE_DIST: 22,  // Jump within 22u (~85ms) of pit edge -> ギリギリ!
   PERFECT_PIT_EDGE_DIST: 9, // Jump within 9u or during coyote time -> 崖っぷち神回避!!
-  CLOSE_GRAZE_MARGIN: 12,   // Airborne vertical skim within 12u of obstacle/archway -> 紙一重!
-  CLOSE_LAND_MARGIN: 13,    // Land within 13u of a pit's far edge -> ギリギリ着地!
+  CLOSE_GRAZE_MARGIN: 12,        // Airborne vertical skim within 12u of obstacle -> 紙一重!
+  CLOSE_ARCH_GRAZE_MARGIN: 20,   // Clean 1-hop duck under overhead archway (head ~16-18u below beam) -> 紙一重くぐり!
+  PERFECT_ARCH_GRAZE_MARGIN: 10, // Razor-thin skim under moving archway -> 完璧くぐり!
+  CLOSE_LAND_MARGIN: 13,         // Land within 13u of a pit's far edge -> ギリギリ着地!
 
   COMBO_WINDOW: 6.8,        // Seconds to maintain close-call combo (counts indefinitely!)
   GAMEOVER_CARD_DELAY: 0.24,// Brief impact beat before Game Over card fades in
@@ -1426,7 +1509,7 @@ const RESOURCE_MODES = {
     shortName: '標準',
     badge: '推奨',
     maxPips: 3,
-    rechargeSeconds: 2.85,
+    rechargeSeconds: 3.35,
     rechargeInAir: false,
     safeZoneRefill: true,
     closeCallRefund: true,
@@ -1574,6 +1657,28 @@ function getRankForScore(score) {
     if (score >= r.minScore) rank = r;
   }
   return rank;
+}
+
+/**
+ * Deterministic daily course key, display label (M/D), and 32-bit FNV-1a seed
+ * so everyone playing on the same date runs the exact same course & ghost!
+ */
+function getDailyCourseInfo(date = new Date()) {
+  const y = date.getFullYear();
+  const m = date.getMonth() + 1;
+  const d = date.getDate();
+  const key = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  let h = 2166136261;
+  const salt = `ato-ippo-daily-${key}`;
+  for (let i = 0; i < salt.length; i++) {
+    h ^= salt.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return {
+    key,
+    label: `${m}/${d}`,
+    seed: (h >>> 0) || 1,
+  };
 }
 
 // ===== src/render/biomes.js =====
@@ -2323,7 +2428,7 @@ const PATTERNS = [
       return {
         length: (archX - x) + archW + post,
         platforms: [
-          { id: uid(), kind: 'spring', x: springX, y: GROUND_Y - 14, width: springW, height: 14 },
+          { id: uid(), kind: 'spring', x: springX, y: GROUND_Y - 14, width: springW, height: 14, trapWarning: true },
         ],
         obstacles: [
           // Bottom edge at GROUND_Y - 148: normal 1-step jump clears spring & ducks safely under; bouncing hits head!
@@ -2684,8 +2789,9 @@ class PatternDirector {
         (p) => p.tier <= tier && p.minPips <= remainingBudget && p.id !== this.lastPatternId
       );
 
-      // Spawn a Safe Zone Lantern Shrine whenever budget is tight or after 3-4 challenges
-      if (candidates.length === 0 || this.chunksSinceShrine >= 3) {
+      // Dynamic pacing: 3 chunks per shrine early, up to 4 chunks from Tier 2+ (always strictly <= shrineBudget!)
+      const maxChunksBeforeShrine = tier >= 2 ? 4 : 3;
+      if (candidates.length === 0 || this.chunksSinceShrine >= maxChunksBeforeShrine) {
         const shrineChunk = buildSafeZoneChunk(this.frontierX, speedScale, false);
         this._commitChunk(shrineChunk, world);
         this.frontierX += shrineChunk.length;
@@ -2695,10 +2801,10 @@ class PatternDirector {
         continue;
       }
 
-      // Weighted random pick (slightly favors higher-tier chunks as distance grows)
+      // Weighted random pick (strongly favors newly unlocked tiers so players see fresh gimmicks quickly)
       let totalWeight = 0;
       const weights = candidates.map((p) => {
-        const tierBoost = p.tier === tier ? 1.45 : p.tier === tier - 1 ? 1.15 : 0.9;
+        const tierBoost = p.tier === tier ? 1.65 : p.tier === tier - 1 ? 1.15 : 0.78;
         const w = p.weight * tierBoost;
         totalWeight += w;
         return w;
@@ -2725,10 +2831,10 @@ class PatternDirector {
   }
 
   _getTier(distMeters) {
-    if (distMeters < 45) return 0;
-    if (distMeters < 130) return 1;
-    if (distMeters < 230) return 2;
-    if (distMeters < 350) return 3;
+    if (distMeters < 35) return 0;
+    if (distMeters < 100) return 1;
+    if (distMeters < 180) return 2;
+    if (distMeters < 270) return 3;
     return 4;
   }
 
@@ -3386,18 +3492,23 @@ function stepPhysics(sim, dt, events) {
             obs.y,
             events
           );
-        } else if (obs.minClearance <= PHYSICS.CLOSE_GRAZE_MARGIN) {
-          obs.closeEvaluated = true;
-          const isPerfect = obs.minClearance <= 5;
-          const isUnder = obs.kind === 'arch' || obs.grazeUnder === true;
-          triggerCloseCall(
-            sim,
-            isPerfect ? 'perfect' : 'close',
-            isUnder ? 'arch_graze' : 'graze',
-            obs.x + obs.width * 0.5,
-            isUnder ? obs.y + obs.height : obs.y,
-            events
-          );
+        } else {
+          const isArch = obs.kind === 'arch';
+          const grazeLimit = isArch ? PHYSICS.CLOSE_ARCH_GRAZE_MARGIN : PHYSICS.CLOSE_GRAZE_MARGIN;
+          const perfectLimit = isArch ? PHYSICS.PERFECT_ARCH_GRAZE_MARGIN : 5;
+          if (obs.minClearance <= grazeLimit) {
+            obs.closeEvaluated = true;
+            const isPerfect = obs.minClearance <= perfectLimit;
+            const isUnder = isArch || obs.grazeUnder === true;
+            triggerCloseCall(
+              sim,
+              isPerfect ? 'perfect' : 'close',
+              isUnder ? 'arch_graze' : 'graze',
+              obs.x + obs.width * 0.5,
+              isUnder ? obs.y + obs.height : obs.y,
+              events
+            );
+          }
         }
       }
     }
@@ -3519,6 +3630,7 @@ const STORAGE_KEY = 'ato_ippo_save_v1';
 function createDefaultSave() {
   return {
     selectedModeId: DEFAULT_MODE_ID,
+    selectedCourse: 'endless', // 'endless' | 'daily'
     selectedSkinId: 'kokemaru',
     muted: false,
     bgmEnabled: true,
@@ -3529,6 +3641,7 @@ function createDefaultSave() {
       timer: { bestDistance: 0, bestScore: 0, bestGhost: [] },
       zone: { bestDistance: 0, bestScore: 0, bestGhost: [] },
     },
+    daily: {},
     stats: {
       runs: 0,
       bestDistance: 0,
@@ -3549,10 +3662,13 @@ function loadSave(storage = typeof localStorage !== 'undefined' ? localStorage :
     const raw = storage.getItem(STORAGE_KEY);
     if (!raw) return base;
     const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return base;
     return {
       ...base,
       ...parsed,
+      selectedCourse: parsed.selectedCourse === 'daily' ? 'daily' : 'endless',
       modes: { ...base.modes, ...(parsed.modes || {}) },
+      daily: parsed.daily && typeof parsed.daily === 'object' ? parsed.daily : {},
       stats: { ...base.stats, ...(parsed.stats || {}) },
       unlockedSkins: Array.isArray(parsed.unlockedSkins) ? parsed.unlockedSkins : base.unlockedSkins,
     };
@@ -3610,6 +3726,14 @@ class GameEngine {
     return RESOURCE_MODES[this.save.selectedModeId] || RESOURCE_MODES[DEFAULT_MODE_ID];
   }
 
+  get course() {
+    return this.save.selectedCourse === 'daily' ? 'daily' : 'endless';
+  }
+
+  get dailyInfo() {
+    return getDailyCourseInfo();
+  }
+
   get skin() {
     return SKINS.find((s) => s.id === this.save.selectedSkinId) || SKINS[0];
   }
@@ -3620,6 +3744,29 @@ class GameEngine {
       this.save.modes[id] = { bestDistance: 0, bestScore: 0, bestGhost: [] };
     }
     return this.save.modes[id];
+  }
+
+  get dailyRecord() {
+    const key = `${this.dailyInfo.key}:${this.mode.id}`;
+    if (!this.save.daily) this.save.daily = {};
+    if (!this.save.daily[key]) {
+      this.save.daily[key] = { bestDistance: 0, bestScore: 0, bestGhost: [] };
+    }
+    return this.save.daily[key];
+  }
+
+  get activeRecord() {
+    return this.course === 'daily' ? this.dailyRecord : this.modeRecord;
+  }
+
+  setCourse(course) {
+    const next = course === 'daily' ? 'daily' : 'endless';
+    if (this.save.selectedCourse === next) return;
+    this.save.selectedCourse = next;
+    persistSave(this.save, this.storage);
+    if (this.sim && this.sim.phase === 'title') {
+      this.onEvent({ type: 'course_changed', course: next });
+    }
   }
 
   setMode(modeId) {
@@ -3658,9 +3805,11 @@ class GameEngine {
   _initSimulation(phase = 'playing', seed = Date.now()) {
     resetEntityIds();
     const mode = this.mode;
+    const course = this.course;
+    const daily = this.dailyInfo;
     const startX = 120;
     const rng = createRng(seed);
-    const showHints = this.save.stats.runs < 3;
+    const showHints = this.save.stats.runs < 3 && course !== 'daily';
 
     this.director = new PatternDirector({
       rng,
@@ -3668,11 +3817,15 @@ class GameEngine {
       showHints,
     });
 
-    const record = this.modeRecord;
+    const record = this.activeRecord;
 
     this.sim = {
       phase, // 'title' | 'playing' | 'paused' | 'gameover'
       mode,
+      course,
+      dailyKey: daily.key,
+      dailyLabel: daily.label,
+      seed,
       startX,
       elapsed: 0,
       distanceMeters: 0,
@@ -3768,11 +3921,16 @@ class GameEngine {
     this.accumulator = 0;
   }
 
-  startRun(seed = Date.now()) {
+  startRun(seed) {
     this.newlyUnlockedSkins = [];
     this.lastRunSummary = null;
-    this._initSimulation('playing', seed);
-    this.onEvent({ type: 'run_start', mode: this.mode });
+    const effectiveSeed = seed !== undefined
+      ? seed
+      : this.course === 'daily'
+        ? this.dailyInfo.seed
+        : Date.now();
+    this._initSimulation('playing', effectiveSeed);
+    this.onEvent({ type: 'run_start', mode: this.mode, course: this.course });
   }
 
   returnToTitle() {
@@ -4279,7 +4437,7 @@ class GameEngine {
   _finalizeRun() {
     const dist = Math.floor(this.sim.distanceMeters);
     const score = this.sim.score;
-    const record = this.modeRecord;
+    const record = this.activeRecord;
 
     const isNewBestDistance = dist > record.bestDistance;
     const isNewBestScore = score > record.bestScore;
@@ -4291,6 +4449,15 @@ class GameEngine {
     }
     if (isNewBestScore) {
       record.bestScore = score;
+    }
+
+    // Keep stored daily records compact (latest 16 daily+mode entries)
+    if (this.save.daily) {
+      const dailyKeys = Object.keys(this.save.daily).sort();
+      while (dailyKeys.length > 16) {
+        const oldest = dailyKeys.shift();
+        delete this.save.daily[oldest];
+      }
     }
 
     const s = this.save.stats;
@@ -4328,6 +4495,8 @@ class GameEngine {
       diagnosis: this.sim.deathDiagnosis,
       rank: getRankForScore(score),
       modeName: this.mode.name,
+      course: this.sim.course,
+      dailyLabel: this.sim.dailyLabel,
       newlyUnlockedSkins: this.newlyUnlockedSkins,
     };
   }
@@ -4446,25 +4615,33 @@ class GameEngine {
 
   /**
    * Samples Best-Run Ghost world position at current player's X progress.
+   * - On same-seed Daily Course: replays exact best-run Y trajectory (isExact: true)!
+   * - On random Endless runs: glides as a smooth PACE spirit so it never jumps through mismatched terrain!
    */
   getGhostPosition() {
     if (!this.save.ghostEnabled || this.sim.phase !== 'playing') return null;
     const ghost = this.sim.bestGhost;
     if (!ghost || ghost.length < 2) return null;
     const relX = this.sim.player.x - this.sim.startX;
-    // Slight lead or exact X comparison: show ghost slightly ahead by elapsed-equivalent X?
-    // Even clearer: sample ghost Y at exact same distance X, OR draw ghost at same elapsed time!
-    // Wait: drawing ghost at exact same ELAPSED index (roughly `index = Math.floor(relX / 16)`) shows
-    // how high your best self jumped at THIS exact spot! Even cooler, add a slight +12px ghost echo offset.
     const idx = Math.floor(relX / 16);
     if (idx < 0 || idx >= ghost.length - 1) return null;
-    const [x0, y0] = ghost[idx];
-    const [x1, y1] = ghost[idx + 1];
-    const span = Math.max(1, x1 - x0);
-    const t = Math.max(0, Math.min(1, (relX - x0) / span));
+
+    if (this.sim.course === 'daily') {
+      const [x0, y0] = ghost[idx];
+      const [x1, y1] = ghost[idx + 1];
+      const span = Math.max(1, x1 - x0);
+      const t = Math.max(0, Math.min(1, (relX - x0) / span));
+      return {
+        x: this.sim.startX + relX + 18,
+        y: y0 + (y1 - y0) * t,
+        isExact: true,
+      };
+    }
+
     return {
       x: this.sim.startX + relX + 26,
-      y: y0 + (y1 - y0) * t,
+      y: GROUND_Y - 26 + Math.sin(this.idleTime * 3.2) * 5,
+      isExact: false,
     };
   }
 }
@@ -4558,12 +4735,56 @@ class SoundEngine {
 
   stopAmbient() {
     this.isPlayingRun = false;
+    if (this.bgmTimer) {
+      clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+    }
+  }
+
+  pauseAmbient() {
+    this.isPlayingRun = false;
+    if (this.bgmTimer) {
+      clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+    }
+    if (this.ctx && this.ctx.state === 'running') {
+      this.ctx.suspend().catch(() => {});
+    }
+  }
+
+  resumeAmbient() {
+    this.startAmbient();
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+  }
+
+  setVisibilityPaused(hidden) {
+    if (!this.ctx) return;
+    if (hidden) {
+      if (this.ctx.state === 'running') {
+        this.ctx.suspend().catch(() => {});
+      }
+    } else if (this.isPlayingRun && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
   }
 
   handleEvent(ev) {
+    if (!ev) return;
+    if (ev.type === 'pause') {
+      if (ev.paused) this.pauseAmbient();
+      else this.resumeAmbient();
+      return;
+    }
+    if (ev.type === 'return_title') {
+      this.stopAmbient();
+      return;
+    }
     if (!this.ctx || !this.unlocked || this.muted) return;
     switch (ev.type) {
       case 'run_start':
+        this.resumeAmbient();
         this.startAmbient();
         this.playStartChime();
         break;
@@ -4963,10 +5184,12 @@ class GameRenderer {
     this._drawSlashEffects(ctx, engine.slashEffects);
     this._drawParticles(ctx, engine.particles);
 
-    // 14. World-Space Floating Japanese Callouts (clamped safely inside visible viewport!)
+    // 14. World-Space Floating Japanese Callouts (clamped safely inside visible viewport & below top HUD!)
     const screenLeftWorld = cam.x - this.worldViewW * this.playerScreenFrac;
     const screenRightWorld = cam.x + this.worldViewW * (1 - this.playerScreenFrac);
-    this._drawCallouts(ctx, engine.callouts, screenLeftWorld, screenRightWorld);
+    const screenTopWorld = (88 - originY) / this.worldScale;
+    const screenBottomWorld = (this.viewH - 42 - originY) / this.worldScale;
+    this._drawCallouts(ctx, engine.callouts, screenLeftWorld, screenRightWorld, screenTopWorld, screenBottomWorld);
 
     ctx.restore(); // Exit world space
 
@@ -5375,12 +5598,23 @@ class GameRenderer {
       ctx.arc(10, -11, 2.2, 0, Math.PI * 2);
       ctx.fill();
 
-      // Double animated upward chevron jet signaling super-high sky launch!
+      // Double animated upward chevron jet signaling super-high sky launch (vermilion-amber warning when under a low trap gate!)
+      const isTrap = pl.trapWarning === true;
+      if (isTrap) {
+        // Subtle vertical vermilion hazard shimmer rising toward the overhead gate beam!
+        const warnGrad = ctx.createLinearGradient(0, -18, 0, -118);
+        warnGrad.addColorStop(0, `rgba(235, 96, 68, ${0.34 * pulse})`);
+        warnGrad.addColorStop(1, 'rgba(235, 96, 68, 0)');
+        ctx.fillStyle = warnGrad;
+        ctx.fillRect(-10, -118, 20, 100);
+      }
       for (let ci = 0; ci < 2; ci++) {
         const phase = ((t * 1.9 + ci * 0.5) % 1);
         const arrowY = -20 - phase * 24;
-        const arrowA = Math.sin(phase * Math.PI) * 0.78;
-        ctx.strokeStyle = ci === 0 ? `rgba(176, 255, 208, ${arrowA})` : `rgba(255, 240, 168, ${arrowA * 0.85})`;
+        const arrowA = Math.sin(phase * Math.PI) * 0.82;
+        ctx.strokeStyle = isTrap
+          ? (ci === 0 ? `rgba(246, 124, 86, ${arrowA})` : `rgba(255, 224, 138, ${arrowA * 0.9})`)
+          : (ci === 0 ? `rgba(176, 255, 208, ${arrowA})` : `rgba(255, 240, 168, ${arrowA * 0.85})`);
         ctx.lineWidth = 2;
         ctx.lineCap = 'round';
         ctx.beginPath();
@@ -5863,19 +6097,20 @@ class GameRenderer {
   _drawGhost(ctx, pos, skin, t) {
     ctx.save();
     ctx.translate(pos.x, pos.y);
-    ctx.globalAlpha = 0.34 + 0.08 * Math.sin(t * 5);
-    ctx.fillStyle = '#E8F7F4';
+    const isExact = pos.isExact !== false;
+    ctx.globalAlpha = (isExact ? 0.38 : 0.24) + 0.08 * Math.sin(t * 5);
+    ctx.fillStyle = isExact ? '#E8F7F4' : '#FFF3D1';
     ctx.beginPath();
-    ctx.ellipse(0, -14, 14, 13, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -14, isExact ? 14 : 11, isExact ? 13 : 10, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.strokeStyle = isExact ? 'rgba(255,255,255,0.82)' : 'rgba(255,232,168,0.65)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
     ctx.font = '700 9px system-ui, sans-serif';
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillStyle = isExact ? 'rgba(255,255,255,0.9)' : 'rgba(255,236,178,0.82)';
     ctx.textAlign = 'center';
-    ctx.fillText('BEST', 0, -33);
+    ctx.fillText(isExact ? 'BEST' : 'PACE', 0, -32);
     ctx.restore();
   }
 
@@ -6213,19 +6448,22 @@ class GameRenderer {
     }
   }
 
-  _drawCallouts(ctx, callouts, screenLeftWorld, screenRightWorld) {
+  _drawCallouts(ctx, callouts, screenLeftWorld, screenRightWorld, screenTopWorld = -Infinity, screenBottomWorld = Infinity) {
     ctx.save();
     ctx.textAlign = 'center';
     const minX = screenLeftWorld + 114;
     const maxX = Math.max(minX, screenRightWorld - 114);
+    const minY = screenTopWorld;
+    const maxY = Math.max(minY, screenBottomWorld);
     for (const c of callouts) {
       const p = c.life / c.maxLife;
       const pop = p < 0.14 ? 0.6 + (p / 0.14) * 0.52 : p < 0.25 ? 1.12 - ((p - 0.14) / 0.11) * 0.12 : 1;
       const alpha = p > 0.72 ? Math.max(0, 1 - (p - 0.72) / 0.28) : 1;
       const clampedX = Math.max(minX, Math.min(maxX, c.x));
+      const clampedY = Math.max(minY, Math.min(maxY, c.y));
 
       ctx.save();
-      ctx.translate(clampedX, c.y);
+      ctx.translate(clampedX, clampedY);
       ctx.scale(c.scale * pop, c.scale * pop);
       ctx.globalAlpha = alpha;
 
@@ -6398,6 +6636,10 @@ class HudController {
       iconSoundOff: document.getElementById('icon-sound-off'),
 
       screenTitle: document.getElementById('screen-title'),
+      btnCourseEndless: document.getElementById('btn-course-endless'),
+      btnCourseDaily: document.getElementById('btn-course-daily'),
+      titleDailyDate: document.getElementById('title-daily-date'),
+      titleBestLabel: document.getElementById('title-best-label'),
       titleBestDist: document.getElementById('title-best-dist'),
       titleBestScore: document.getElementById('title-best-score'),
       titleModeName: document.getElementById('title-mode-name'),
@@ -6406,6 +6648,7 @@ class HudController {
 
       screenPause: document.getElementById('screen-pause'),
       screenGameover: document.getElementById('screen-gameover'),
+      goCourseBadge: document.getElementById('go-course-badge'),
       goHeadline: document.getElementById('go-headline'),
       goDetail: document.getElementById('go-detail'),
       goDistance: document.getElementById('go-distance'),
@@ -6437,8 +6680,8 @@ class HudController {
     this._lastScore = -1;
     this._lastBiome = '';
     this._lastMaxPips = -1;
-    this._lastPips = -1;
     this._lastCombo = -1;
+    this._lastComboPct = '';
     this._pipNodes = [];
     this._pendingUnlockSkinId = null;
     this._gameoverShown = false;
@@ -6455,6 +6698,18 @@ class HudController {
     };
 
     document.getElementById('btn-start').addEventListener('click', startAction);
+    if (this.el.btnCourseEndless) {
+      this.el.btnCourseEndless.addEventListener('click', () => {
+        this.engine.setCourse('endless');
+        this.syncStaticUI();
+      });
+    }
+    if (this.el.btnCourseDaily) {
+      this.el.btnCourseDaily.addEventListener('click', () => {
+        this.engine.setCourse('daily');
+        this.syncStaticUI();
+      });
+    }
     this.el.btnRetry.addEventListener('click', () => {
       if (!this.engine.canRetry()) return;
       startAction();
@@ -6549,7 +6804,22 @@ class HudController {
   }
 
   syncStaticUI() {
-    const rec = this.engine.modeRecord;
+    const isDaily = this.engine.course === 'daily';
+    const daily = this.engine.dailyInfo;
+    const rec = this.engine.activeRecord;
+
+    if (this.el.titleDailyDate) this.el.titleDailyDate.textContent = daily.label;
+    if (this.el.btnCourseEndless) {
+      this.el.btnCourseEndless.classList.toggle('active', !isDaily);
+      this.el.btnCourseEndless.setAttribute('aria-selected', String(!isDaily));
+    }
+    if (this.el.btnCourseDaily) {
+      this.el.btnCourseDaily.classList.toggle('active', isDaily);
+      this.el.btnCourseDaily.setAttribute('aria-selected', String(isDaily));
+    }
+    if (this.el.titleBestLabel) {
+      this.el.titleBestLabel.textContent = isDaily ? `今日(${daily.label})` : '自己ベスト';
+    }
     this.el.titleBestDist.textContent = `${rec.bestDistance}m`;
     this.el.titleBestScore.textContent = rec.bestScore.toLocaleString();
     this.el.titleModeName.textContent = this.engine.mode.shortName;
@@ -6575,9 +6845,10 @@ class HudController {
     for (let i = 0; i < maxPips; i++) {
       const slot = document.createElement('div');
       slot.className = 'pip-slot';
+      const initialOffset = RING_CIRCUMFERENCE.toFixed(2);
       slot.innerHTML = `
         <svg class="pip-ring" viewBox="0 0 22 22">
-          <circle cx="11" cy="11" r="${RING_RADIUS}" stroke-dasharray="${RING_CIRCUMFERENCE.toFixed(2)}" stroke-dashoffset="${RING_CIRCUMFERENCE.toFixed(2)}"></circle>
+          <circle cx="11" cy="11" r="${RING_RADIUS}" stroke-dasharray="${initialOffset}" stroke-dashoffset="${initialOffset}"></circle>
         </svg>
         <span class="pip-core"></span>
       `;
@@ -6585,6 +6856,8 @@ class HudController {
       this._pipNodes.push({
         slot,
         ringCircle: slot.querySelector('circle'),
+        lastActive: null,
+        lastOffset: initialOffset,
       });
     }
   }
@@ -6617,9 +6890,14 @@ class HudController {
       } else if (phase === 'playing') {
         this._lastDist = -1;
         this._lastScore = -1;
-        this._lastPips = -1;
-        this.el.modeTag.textContent = sim.mode.shortName;
-        this.el.bestBadge.textContent = `BEST ${sim.bestDistanceAtStart}m`;
+        this._lastCombo = -1;
+        this._lastComboPct = '';
+        this.el.modeTag.textContent = sim.course === 'daily'
+          ? `日課 ${sim.dailyLabel}`
+          : sim.mode.shortName;
+        this.el.bestBadge.textContent = sim.course === 'daily'
+          ? `今日BEST ${sim.bestDistanceAtStart}m`
+          : `BEST ${sim.bestDistanceAtStart}m`;
       } else if (phase === 'gameover') {
         this._gameoverShown = false;
         this.el.btnRetry.disabled = true;
@@ -6660,23 +6938,31 @@ class HudController {
       this.el.biome.textContent = biome.name;
     }
 
-    // Update Step Pips & Recharge Ring
+    // Update Step Pips & Recharge Ring (dirty-checked to prevent redundant per-frame DOM writes!)
     this._ensurePipSlots(sim.mode.maxPips);
     for (let i = 0; i < this._pipNodes.length; i++) {
       const node = this._pipNodes[i];
       const active = i < sim.pips;
-      node.slot.classList.toggle('active', active);
+      if (node.lastActive !== active) {
+        node.lastActive = active;
+        node.slot.classList.toggle('active', active);
+      }
 
       const isRecharging = i === sim.pips && sim.rechargeProgress > 0;
-      const offset = isRecharging
-        ? RING_CIRCUMFERENCE * (1 - sim.rechargeProgress)
-        : RING_CIRCUMFERENCE;
-      node.ringCircle.setAttribute('stroke-dashoffset', offset.toFixed(2));
+      const offsetStr = (
+        isRecharging
+          ? RING_CIRCUMFERENCE * (1 - sim.rechargeProgress)
+          : RING_CIRCUMFERENCE
+      ).toFixed(2);
+      if (node.lastOffset !== offsetStr) {
+        node.lastOffset = offsetStr;
+        node.ringCircle.setAttribute('stroke-dashoffset', offsetStr);
+      }
     }
 
     // Update Combo Indicator
     if (sim.combo > 0) {
-      this.el.comboBox.classList.remove('hidden');
+      if (this._lastCombo <= 0) this.el.comboBox.classList.remove('hidden');
       if (sim.combo !== this._lastCombo) {
         this._lastCombo = sim.combo;
         const prefix =
@@ -6685,10 +6971,14 @@ class HudController {
           sim.combo >= 5 ? '見切り' : 'ギリギリ';
         this.el.comboLabel.textContent = `${prefix} ×${sim.combo}`;
       }
-      const pct = Math.max(0, Math.min(100, (sim.comboTimer / PHYSICS.COMBO_WINDOW) * 100));
-      this.el.comboFill.style.width = `${pct.toFixed(1)}%`;
+      const pctStr = `${Math.max(0, Math.min(100, (sim.comboTimer / PHYSICS.COMBO_WINDOW) * 100)).toFixed(1)}%`;
+      if (pctStr !== this._lastComboPct) {
+        this._lastComboPct = pctStr;
+        this.el.comboFill.style.width = pctStr;
+      }
     } else if (this._lastCombo !== 0) {
       this._lastCombo = 0;
+      this._lastComboPct = '';
       this.el.comboBox.classList.add('hidden');
     }
   }
@@ -6699,6 +6989,11 @@ class HudController {
 
     this.el.distance.textContent = String(sum.distance);
     this.el.score.textContent = sum.score.toLocaleString();
+    if (this.el.goCourseBadge) {
+      const isDaily = sum.course === 'daily';
+      this.el.goCourseBadge.classList.toggle('hidden', !isDaily);
+      if (isDaily) this.el.goCourseBadge.textContent = `本日の修行 ${sum.dailyLabel}`;
+    }
     this.el.goHeadline.textContent = sum.diagnosis?.headline || 'あと一歩及ばず…！';
     this.el.goDetail.textContent = sum.diagnosis?.detail || '';
     this.el.goDistance.textContent = String(sum.distance);
@@ -6715,8 +7010,11 @@ class HudController {
 
     if (sum.newlyUnlockedSkins && sum.newlyUnlockedSkins.length > 0) {
       const unlocked = sum.newlyUnlockedSkins[0];
+      const extraCount = sum.newlyUnlockedSkins.length - 1;
       this._pendingUnlockSkinId = unlocked.id;
-      this.el.goUnlockName.textContent = `${unlocked.name}（${unlocked.subtitle}）`;
+      this.el.goUnlockName.textContent = extraCount > 0
+        ? `${unlocked.name}（${unlocked.subtitle}）ほか +${extraCount}体`
+        : `${unlocked.name}（${unlocked.subtitle}）`;
       this.el.btnEquipUnlock.textContent = '着替える';
       this.el.btnEquipUnlock.disabled = false;
       this.el.goUnlockBanner.classList.remove('hidden');
@@ -6908,8 +7206,9 @@ function boot() {
     }
   });
 
-  // Pause automatically if user switches browser tab mid-run so they never die unfairly!
+  // Pause automatically & suspend audio if user switches browser tab mid-run!
   document.addEventListener('visibilitychange', () => {
+    sound.setVisibilityPaused(document.hidden);
     if (document.hidden && engine.sim.phase === 'playing') {
       engine.togglePause();
     }

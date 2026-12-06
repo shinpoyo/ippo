@@ -110,8 +110,9 @@ function boot() {
     }
   });
 
-  // Pause automatically if user switches browser tab mid-run so they never die unfairly!
+  // Pause automatically & suspend audio if user switches browser tab mid-run!
   document.addEventListener('visibilitychange', () => {
+    sound.setVisibilityPaused(document.hidden);
     if (document.hidden && engine.sim.phase === 'playing') {
       engine.togglePause();
     }

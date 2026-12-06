@@ -31,6 +31,10 @@ export class HudController {
       iconSoundOff: document.getElementById('icon-sound-off'),
 
       screenTitle: document.getElementById('screen-title'),
+      btnCourseEndless: document.getElementById('btn-course-endless'),
+      btnCourseDaily: document.getElementById('btn-course-daily'),
+      titleDailyDate: document.getElementById('title-daily-date'),
+      titleBestLabel: document.getElementById('title-best-label'),
       titleBestDist: document.getElementById('title-best-dist'),
       titleBestScore: document.getElementById('title-best-score'),
       titleModeName: document.getElementById('title-mode-name'),
@@ -39,6 +43,7 @@ export class HudController {
 
       screenPause: document.getElementById('screen-pause'),
       screenGameover: document.getElementById('screen-gameover'),
+      goCourseBadge: document.getElementById('go-course-badge'),
       goHeadline: document.getElementById('go-headline'),
       goDetail: document.getElementById('go-detail'),
       goDistance: document.getElementById('go-distance'),
@@ -70,8 +75,8 @@ export class HudController {
     this._lastScore = -1;
     this._lastBiome = '';
     this._lastMaxPips = -1;
-    this._lastPips = -1;
     this._lastCombo = -1;
+    this._lastComboPct = '';
     this._pipNodes = [];
     this._pendingUnlockSkinId = null;
     this._gameoverShown = false;
@@ -88,6 +93,18 @@ export class HudController {
     };
 
     document.getElementById('btn-start').addEventListener('click', startAction);
+    if (this.el.btnCourseEndless) {
+      this.el.btnCourseEndless.addEventListener('click', () => {
+        this.engine.setCourse('endless');
+        this.syncStaticUI();
+      });
+    }
+    if (this.el.btnCourseDaily) {
+      this.el.btnCourseDaily.addEventListener('click', () => {
+        this.engine.setCourse('daily');
+        this.syncStaticUI();
+      });
+    }
     this.el.btnRetry.addEventListener('click', () => {
       if (!this.engine.canRetry()) return;
       startAction();
@@ -182,7 +199,22 @@ export class HudController {
   }
 
   syncStaticUI() {
-    const rec = this.engine.modeRecord;
+    const isDaily = this.engine.course === 'daily';
+    const daily = this.engine.dailyInfo;
+    const rec = this.engine.activeRecord;
+
+    if (this.el.titleDailyDate) this.el.titleDailyDate.textContent = daily.label;
+    if (this.el.btnCourseEndless) {
+      this.el.btnCourseEndless.classList.toggle('active', !isDaily);
+      this.el.btnCourseEndless.setAttribute('aria-selected', String(!isDaily));
+    }
+    if (this.el.btnCourseDaily) {
+      this.el.btnCourseDaily.classList.toggle('active', isDaily);
+      this.el.btnCourseDaily.setAttribute('aria-selected', String(isDaily));
+    }
+    if (this.el.titleBestLabel) {
+      this.el.titleBestLabel.textContent = isDaily ? `今日(${daily.label})` : '自己ベスト';
+    }
     this.el.titleBestDist.textContent = `${rec.bestDistance}m`;
     this.el.titleBestScore.textContent = rec.bestScore.toLocaleString();
     this.el.titleModeName.textContent = this.engine.mode.shortName;
@@ -208,9 +240,10 @@ export class HudController {
     for (let i = 0; i < maxPips; i++) {
       const slot = document.createElement('div');
       slot.className = 'pip-slot';
+      const initialOffset = RING_CIRCUMFERENCE.toFixed(2);
       slot.innerHTML = `
         <svg class="pip-ring" viewBox="0 0 22 22">
-          <circle cx="11" cy="11" r="${RING_RADIUS}" stroke-dasharray="${RING_CIRCUMFERENCE.toFixed(2)}" stroke-dashoffset="${RING_CIRCUMFERENCE.toFixed(2)}"></circle>
+          <circle cx="11" cy="11" r="${RING_RADIUS}" stroke-dasharray="${initialOffset}" stroke-dashoffset="${initialOffset}"></circle>
         </svg>
         <span class="pip-core"></span>
       `;
@@ -218,6 +251,8 @@ export class HudController {
       this._pipNodes.push({
         slot,
         ringCircle: slot.querySelector('circle'),
+        lastActive: null,
+        lastOffset: initialOffset,
       });
     }
   }
@@ -250,9 +285,14 @@ export class HudController {
       } else if (phase === 'playing') {
         this._lastDist = -1;
         this._lastScore = -1;
-        this._lastPips = -1;
-        this.el.modeTag.textContent = sim.mode.shortName;
-        this.el.bestBadge.textContent = `BEST ${sim.bestDistanceAtStart}m`;
+        this._lastCombo = -1;
+        this._lastComboPct = '';
+        this.el.modeTag.textContent = sim.course === 'daily'
+          ? `日課 ${sim.dailyLabel}`
+          : sim.mode.shortName;
+        this.el.bestBadge.textContent = sim.course === 'daily'
+          ? `今日BEST ${sim.bestDistanceAtStart}m`
+          : `BEST ${sim.bestDistanceAtStart}m`;
       } else if (phase === 'gameover') {
         this._gameoverShown = false;
         this.el.btnRetry.disabled = true;
@@ -293,23 +333,31 @@ export class HudController {
       this.el.biome.textContent = biome.name;
     }
 
-    // Update Step Pips & Recharge Ring
+    // Update Step Pips & Recharge Ring (dirty-checked to prevent redundant per-frame DOM writes!)
     this._ensurePipSlots(sim.mode.maxPips);
     for (let i = 0; i < this._pipNodes.length; i++) {
       const node = this._pipNodes[i];
       const active = i < sim.pips;
-      node.slot.classList.toggle('active', active);
+      if (node.lastActive !== active) {
+        node.lastActive = active;
+        node.slot.classList.toggle('active', active);
+      }
 
       const isRecharging = i === sim.pips && sim.rechargeProgress > 0;
-      const offset = isRecharging
-        ? RING_CIRCUMFERENCE * (1 - sim.rechargeProgress)
-        : RING_CIRCUMFERENCE;
-      node.ringCircle.setAttribute('stroke-dashoffset', offset.toFixed(2));
+      const offsetStr = (
+        isRecharging
+          ? RING_CIRCUMFERENCE * (1 - sim.rechargeProgress)
+          : RING_CIRCUMFERENCE
+      ).toFixed(2);
+      if (node.lastOffset !== offsetStr) {
+        node.lastOffset = offsetStr;
+        node.ringCircle.setAttribute('stroke-dashoffset', offsetStr);
+      }
     }
 
     // Update Combo Indicator
     if (sim.combo > 0) {
-      this.el.comboBox.classList.remove('hidden');
+      if (this._lastCombo <= 0) this.el.comboBox.classList.remove('hidden');
       if (sim.combo !== this._lastCombo) {
         this._lastCombo = sim.combo;
         const prefix =
@@ -318,10 +366,14 @@ export class HudController {
           sim.combo >= 5 ? '見切り' : 'ギリギリ';
         this.el.comboLabel.textContent = `${prefix} ×${sim.combo}`;
       }
-      const pct = Math.max(0, Math.min(100, (sim.comboTimer / PHYSICS.COMBO_WINDOW) * 100));
-      this.el.comboFill.style.width = `${pct.toFixed(1)}%`;
+      const pctStr = `${Math.max(0, Math.min(100, (sim.comboTimer / PHYSICS.COMBO_WINDOW) * 100)).toFixed(1)}%`;
+      if (pctStr !== this._lastComboPct) {
+        this._lastComboPct = pctStr;
+        this.el.comboFill.style.width = pctStr;
+      }
     } else if (this._lastCombo !== 0) {
       this._lastCombo = 0;
+      this._lastComboPct = '';
       this.el.comboBox.classList.add('hidden');
     }
   }
@@ -332,6 +384,11 @@ export class HudController {
 
     this.el.distance.textContent = String(sum.distance);
     this.el.score.textContent = sum.score.toLocaleString();
+    if (this.el.goCourseBadge) {
+      const isDaily = sum.course === 'daily';
+      this.el.goCourseBadge.classList.toggle('hidden', !isDaily);
+      if (isDaily) this.el.goCourseBadge.textContent = `本日の修行 ${sum.dailyLabel}`;
+    }
     this.el.goHeadline.textContent = sum.diagnosis?.headline || 'あと一歩及ばず…！';
     this.el.goDetail.textContent = sum.diagnosis?.detail || '';
     this.el.goDistance.textContent = String(sum.distance);
@@ -348,8 +405,11 @@ export class HudController {
 
     if (sum.newlyUnlockedSkins && sum.newlyUnlockedSkins.length > 0) {
       const unlocked = sum.newlyUnlockedSkins[0];
+      const extraCount = sum.newlyUnlockedSkins.length - 1;
       this._pendingUnlockSkinId = unlocked.id;
-      this.el.goUnlockName.textContent = `${unlocked.name}（${unlocked.subtitle}）`;
+      this.el.goUnlockName.textContent = extraCount > 0
+        ? `${unlocked.name}（${unlocked.subtitle}）ほか +${extraCount}体`
+        : `${unlocked.name}（${unlocked.subtitle}）`;
       this.el.btnEquipUnlock.textContent = '着替える';
       this.el.btnEquipUnlock.disabled = false;
       this.el.goUnlockBanner.classList.remove('hidden');

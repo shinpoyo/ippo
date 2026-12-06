@@ -515,7 +515,7 @@ export const PATTERNS = [
       return {
         length: (archX - x) + archW + post,
         platforms: [
-          { id: uid(), kind: 'spring', x: springX, y: GROUND_Y - 14, width: springW, height: 14 },
+          { id: uid(), kind: 'spring', x: springX, y: GROUND_Y - 14, width: springW, height: 14, trapWarning: true },
         ],
         obstacles: [
           // Bottom edge at GROUND_Y - 148: normal 1-step jump clears spring & ducks safely under; bouncing hits head!
@@ -876,8 +876,9 @@ export class PatternDirector {
         (p) => p.tier <= tier && p.minPips <= remainingBudget && p.id !== this.lastPatternId
       );
 
-      // Spawn a Safe Zone Lantern Shrine whenever budget is tight or after 3-4 challenges
-      if (candidates.length === 0 || this.chunksSinceShrine >= 3) {
+      // Dynamic pacing: 3 chunks per shrine early, up to 4 chunks from Tier 2+ (always strictly <= shrineBudget!)
+      const maxChunksBeforeShrine = tier >= 2 ? 4 : 3;
+      if (candidates.length === 0 || this.chunksSinceShrine >= maxChunksBeforeShrine) {
         const shrineChunk = buildSafeZoneChunk(this.frontierX, speedScale, false);
         this._commitChunk(shrineChunk, world);
         this.frontierX += shrineChunk.length;
@@ -887,10 +888,10 @@ export class PatternDirector {
         continue;
       }
 
-      // Weighted random pick (slightly favors higher-tier chunks as distance grows)
+      // Weighted random pick (strongly favors newly unlocked tiers so players see fresh gimmicks quickly)
       let totalWeight = 0;
       const weights = candidates.map((p) => {
-        const tierBoost = p.tier === tier ? 1.45 : p.tier === tier - 1 ? 1.15 : 0.9;
+        const tierBoost = p.tier === tier ? 1.65 : p.tier === tier - 1 ? 1.15 : 0.78;
         const w = p.weight * tierBoost;
         totalWeight += w;
         return w;
@@ -917,10 +918,10 @@ export class PatternDirector {
   }
 
   _getTier(distMeters) {
-    if (distMeters < 45) return 0;
-    if (distMeters < 130) return 1;
-    if (distMeters < 230) return 2;
-    if (distMeters < 350) return 3;
+    if (distMeters < 35) return 0;
+    if (distMeters < 100) return 1;
+    if (distMeters < 180) return 2;
+    if (distMeters < 270) return 3;
     return 4;
   }
 
